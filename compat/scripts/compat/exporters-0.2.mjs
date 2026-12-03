@@ -39,19 +39,18 @@ export function lowerCarveNodes(root, ctx) {
   const expand = (n, open = []) => n.type !== 'snippet_use' ? { ...n, ...(n.children ? { children: n.children.map(c => expand(c, open)) } : {}) }
     : { type: 'text', value: open.includes(n.name) || !definitions.has(n.name) ? '' : plain(definitions.get(n.name).children.map(c => expand(c, [...open, n.name]))) }
   const lower = (n, path) => {
-    const children = n.children?.flatMap((c, i) => {
-      const at = `${path}/children/${i}`
-      if (c.type !== 'snippet_definition') return [lower(c, at)]
-      ctx.note(at, 'unsupported-node', 'degraded', 'Unsupported snippet_definition; its uses hold its readable text.')
+    const slot = (nodes, at) => nodes.flatMap((c, i) => {
+      if (c.type !== 'snippet_definition') return [lower(c, `${at}/${i}`)]
+      ctx.note(`${at}/${i}`, 'unsupported-node', 'degraded', 'Unsupported snippet_definition; its uses hold its readable text.')
       return []
     })
-    let out = children ? { ...n, children } : n
-    if (n.type === 'leaf_extension') { ctx.unsupported(n, path); out = { type: 'paragraph', children } }
+    // A caption holds its nodes in a slot of its own.
+    let out = Object.fromEntries(Object.entries(n).map(([key, value]) => [key, key === 'children' || key === 'short' ? slot(value, `${path}/${key}`) : key === 'caption' ? lower(value, `${path}/caption`) : value]))
+    if (n.type === 'leaf_extension') { ctx.unsupported(n, path); out = { type: 'paragraph', children: out.children } }
     if (n.type === 'snippet_use') {
       ctx.unsupported(n, path)
       out = n.mode === 'block' ? { type: 'paragraph', children: [expand(n)] } : expand(n)
     }
-    if (out === n) out = { ...n }
     origins.set(out, path)
     return out
   }

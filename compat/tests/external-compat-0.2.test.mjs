@@ -162,4 +162,7 @@ test('a leaf extension line exports as a paragraph and a snippet use as its text
   assert.equal(md.source, 'clip\n\nTo the deep end go.\n')
   const losses = md.diagnostics.filter(d => d.fidelity === 'degraded').map(d => d.path)
   assert.deepEqual(losses, ['/children/0', '/children/1', '/children/2', '/children/3/children/1', '/children/3/children/3'])
+  const table = exportForeign('hast', parseTree('{$x}: World\n\n| a |\n^ Hello {{ $x }}\n'))
+  assert.match(table.source, /<caption>.*Hello World/)
+  assert.ok(table.diagnostics.some(d => d.path === '/children/1/caption/children/0/children/1'))
 })
