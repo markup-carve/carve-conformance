@@ -26,7 +26,52 @@ function cellInline(cell, path, ctx, map) {
 
 const blockImageOf = n => n.type === 'paragraph' && n.role === 'image' ? n.children.find(c => c.type === 'image') : undefined
 
-export function exportForeign(tool, ast) {
+// No foreign format has an extension line or a snippet: the line becomes a paragraph, a use holds its definition's text.
+// Returns the tree to export and a function that reads a path in it as a path in the given tree.
+export function lowerCarveNodes(root, ctx) {
+  const definitions = new Map(), origins = new Map()
+  const collect = n => {
+    if (n.type === 'snippet_definition' && !definitions.has(n.name)) definitions.set(n.name, n)
+    n.children?.forEach(collect)
+  }
+  collect(root)
+  if (!definitions.size && !JSON.stringify(root).includes('"leaf_extension"')) return { tree: root, at: path => path }
+  const expand = (n, open = []) => n.type !== 'snippet_use' ? { ...n, ...(n.children ? { children: n.children.map(c => expand(c, open)) } : {}) }
+    : { type: 'text', value: open.includes(n.name) || !definitions.has(n.name) ? '' : plain(definitions.get(n.name).children.map(c => expand(c, [...open, n.name]))) }
+  const lower = (n, path) => {
+    const children = n.children?.flatMap((c, i) => {
+      const at = `${path}/children/${i}`
+      if (c.type !== 'snippet_definition') return [lower(c, at)]
+      ctx.note(at, 'unsupported-node', 'degraded', 'Unsupported snippet_definition; its uses hold its readable text.')
+      return []
+    })
+    let out = children ? { ...n, children } : n
+    if (n.type === 'leaf_extension') { ctx.unsupported(n, path); out = { type: 'paragraph', children } }
+    if (n.type === 'snippet_use') {
+      ctx.unsupported(n, path)
+      out = n.mode === 'block' ? { type: 'paragraph', children: [expand(n)] } : expand(n)
+    }
+    if (out === n) out = { ...n }
+    origins.set(out, path)
+    return out
+  }
+  const tree = lower(root, '')
+  const at = path => {
+    const keys = path.split('/').slice(1)
+    let node = tree, found = ''
+    keys.forEach((key, i) => { node = node?.[key]; if (origins.has(node)) found = [origins.get(node), ...keys.slice(i + 1)].join('/') })
+    return found || path
+  }
+  return { tree, at }
+}
+
+export function exportForeign(tool, given) {
+  const lowering = context(tool), { tree: ast, at } = lowerCarveNodes(given, lowering)
+  const out = exportTree(tool, ast)
+  return { source: out.source, diagnostics: [...lowering.diagnostics, ...out.diagnostics.map(d => ({ ...d, path: at(d.path) }))] }
+}
+
+function exportTree(tool, ast) {
   const ctx = context(tool)
   let source
   if (tool === 'hast') source = hastWriter.stringify(toHast(ast, ctx))

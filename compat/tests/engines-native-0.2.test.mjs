@@ -12,11 +12,11 @@ const rows = [
   { tool: 'pandoc', case: 'loss', kind: 'loss', evidence: { sourceFormat: 'carve', source: 'C.\n', ast: parseTree('C.\n') } },
 ]
 
-test('next2 pins name a full revision on the next2 branch', () => {
+test('0.2 engine pins name a full revision on main', () => {
   const pins = JSON.parse(readFileSync('resources/engines.json'))
   for (const engine of ['php-next2', 'rust-next2']) {
     assert.match(pins[engine].revision, /^[0-9a-f]{40}$/)
-    assert.equal(pins[engine].branch, 'next2')
+    assert.equal(pins[engine].branch, 'main')
   }
 })
 

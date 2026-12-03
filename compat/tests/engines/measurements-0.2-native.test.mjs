@@ -4,7 +4,7 @@ import test from 'node:test'
 import { measurementCalls, sameHtml } from '../../scripts/compat/measurements-0.2.mjs'
 
 for (const engine of ['php', 'rust']) {
-  test(`carve-${engine === 'rust' ? 'rs' : engine} next2 answers the calls of the 0.2 measurements`, () => {
+  test(`carve-${engine === 'rust' ? 'rs' : engine} 0.2 answers the calls of the 0.2 measurements`, () => {
     const [tree, html, carriers, formatted, imported, markdown] = measurementCalls(engine, [
       { call: 'parse', source: 'A *b*\n' },
       { call: 'renderSource', source: 'A *b*\n' },

@@ -93,7 +93,7 @@ native selections must include JavaScript to provide the mapped baseline.
 `--tools=mdast,djot` measures a narrower selection and records every unmeasured
 target. Missing readers fail the full sweep instead of becoming skips.
 `npm run test:engines` runs the tests in `tests/engines/`, which call carve-php
-and carve-rs next2 directly; an engine that is not provisioned at its pin fails
+and carve-rs 0.2 directly; an engine that is not provisioned at its pin fails
 them.
 
 ## Carve 0.2 reference trees
@@ -103,11 +103,11 @@ contract. Its adapters (`scripts/compat/trees-0.2.mjs`, `tools-0.2.mjs`) build
 0.2 trees straight from the foreign parsers. They never call an engine's
 migration code, so a migration bug cannot hide in the reference tree
 ([ruling on #22](https://github.com/markup-carve/carve-conformance/issues/22)). Every tree validates against `resources/ast-schema-0.2.json`,
-vendored from the carve `next2` revision in `resources/provenance-0.2.json`, and
+vendored from the carve revision in `resources/provenance-0.2.json`, and
 its root carries `astVersion` `"2.0"`.
 
 For each case and reader the lane compares the mapped tree with the carve-js
-`next2` parse of the case's Carve source, then checks JSON interchange, the
+0.2 parse of the case's Carve source, then checks JSON interchange, the
 envelope, the written Carve source and the rendered HTML. Where a 0.1 source
 reads differently in 0.2, `tests/external-compat/cases-0.2.json` holds the 0.2
 spelling. A reader that cannot reach the 0.2 reading is declared there with the
@@ -124,9 +124,11 @@ it with the reference. The losses in `losses.json` run in both directions.
 Where the 0.1 spelling, tree or path of a loss differs in 0.2, `cases-0.2.json`
 holds the 0.2 one under `losses`. A loss the 0.2 tree can hold, such as a
 caption with blocks (C2-A-081), is listed there as retired and must read
-without a loss while keeping the structure it names.
+without a loss while keeping the structure it names. `addedLosses` holds the
+export losses of nodes that only 0.2 has: a leaf extension line is exported as
+a paragraph, and a snippet use as the text of its definition.
 
-carve-php and carve-rs `next2` run on the same inputs, with carve-js `next2` as
+carve-php and carve-rs run on the same inputs at their 0.2 pins, with carve-js as
 the oracle. Every distinct reference tree goes through `decodeTree` and
 `encodeTree`, `write` (with its diagnostics) and `render`, and every Carve
 source of a case goes through `parse` and `encodeTree`. carve-php is called
@@ -141,34 +143,36 @@ The lane also checks the report of `importDocument` against the structure the
 import renders (`scripts/compat/importers-0.2.mjs`). Every passed supported
 case without an authored tree, as in the 0.1 lane, of mdast (`gfm`), commonmark, cmark and md4c (`markdown`), djot and hast
 (`html`) is imported from its foreign source by carve-js, carve-php and
-carve-rs `next2`, each with its own importer. The imported Carve source is rendered by carve-js `next2` and compared with the
-foreign rendering. An entry other than a hint names a loss (C2-M-080,
+carve-rs, each with its own importer. The imported Carve source is rendered by
+carve-js and compared with the foreign rendering. An entry other than a hint names a loss (C2-M-080,
 C2-M-083). A loss nobody reported (`silent-loss`) and a reported loss with the
 structure intact (`false-loss`) are listed under `importers` in the report with
 the input, the report, the written source and both structures. Like an engine
 difference, they do not change the exit status.
 
-The lane also runs the four measurements of the 0.1 lane below on `next2`
+The lane also runs the four measurements of the 0.1 lane below on 0.2
 (`scripts/compat/measurements-0.2.mjs`), reported under `measurements`:
 
-- **CommonMark spec and djot.js tests.** carve-js `next2` imports every example
+- **CommonMark spec and djot.js tests.** carve-js imports every example
   with `importDocument` (`markdown` or `djot`). carve-js, carve-php and carve-rs
-  `next2` each render that Carve source (`totals`). Each engine also imports
+  each render that Carve source (`totals`). Each engine also imports
   the example with its own `importDocument` and renders the result
   (`nativeTotals`). Every render is compared with the suite's HTML through the
   0.2 HTML reader, and the honesty outcome of the carve-js import report is
   counted as above. An engine that refuses a format is counted under `refused`
-  with its message. carve-php `next2` reads Markdown and Djot through the
+  with its message. carve-php reads Markdown and Djot through the
   optional `league/commonmark` and `php-collective/djot` packages, so the
   provisioner installs those two at the constraints of carve-php's
-  `require-dev` and leaves the other dev packages out. The 0.1 declarations are not applied: their
-  normalizations are written against 0.1 trees.
+  `require-dev` and leaves the other dev packages out. The renders allow raw HTML, and
+  destinations are compared as URLs. `tests/declared-0.2.json` lists the examples
+  whose difference a 0.2 clause decides; they are counted as `declared`, and one
+  that stops reproducing fails the run.
 - **Source agreement.** The generated sources of the 0.1 lane are parsed and
   rendered by each engine. Trees are checked against the 0.2 schema, and their
   positions against the source length in UTF-8 bytes, the 0.2 offset unit.
 - **Source roundtrip.** Carve goes through HTML, HTML with roundtrip carriers,
   Markdown (the `markdown` export, read back as `gfm`) and the canonical writer
-  (`format`) on each engine. The returned source is read by carve-js `next2`. A variant case whose source no
+  (`format`) on each engine. The returned source is read by carve-js. A variant case whose source no
   longer holds its spelling in 0.2, such as `~~~` fences, is listed as not
   applicable instead of being measured.
 
@@ -336,8 +340,8 @@ whether it still holds in Carve 0.2 and which 0.2 clauses replace it. The lane
 still measures 0.1; a test fails when the lane cites a rule the file does not list.
 
 `resources/spans-0.2.json` records what the table span cases become under the
-0.2 span rules (C2-B-172 to C2-B-174), measured through carve-js `next2`.
-Refresh it with `node scripts/spans-0.2.mjs <built carve-js next2 checkout>`,
+0.2 span rules (C2-B-172 to C2-B-174), measured through carve-js.
+Refresh it with `node scripts/spans-0.2.mjs <built carve-js 0.2 checkout>`,
 or add `--check` to compare. A test fails when a span case has no entry.
 
 The pinned Djot writer cannot serialize hard breaks. A tested adapter workaround

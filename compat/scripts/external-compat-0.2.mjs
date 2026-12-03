@@ -8,7 +8,7 @@ import { measurements02, runMeasurements02 } from './compat/measurements-0.2.mjs
 
 const arg = name => process.argv.find(a => a.startsWith(`--${name}=`))?.slice(name.length + 3)
 const tools = arg('tools')?.split(',') ?? (process.argv.includes('--javascript') ? toolNames.filter(t => !nativeTools.includes(t)) : toolNames)
-// carve-js is always measured; --engines=javascript leaves out carve-php and carve-rs next2.
+// carve-js is always measured; --engines=javascript leaves out carve-php and carve-rs.
 const engines = (arg('engines')?.split(',') ?? ['javascript', ...nativeEngines02]).filter(e => e !== 'javascript')
 for (const engine of engines) if (!nativeEngines02.includes(engine)) throw new Error(`Unknown engine ${engine}`)
 const rows = [...await runCompat({ tools }), ...await runLosses({ tools })]
@@ -22,7 +22,7 @@ if (engines.length) {
     const result = compared.engines[engine]
     Object.assign(result, { metadata: metadata[engine] })
     for (const d of result.differences) console.log(`differs  ${engine}/${d.call}: ${d.cases.join(', ')}`)
-    console.log(`${metadata[engine].name} against carve-js next2: ${result.agrees} agree, ${result.differs} differ (${compared.requests} calls)`)
+    console.log(`${metadata[engine].name} against carve-js: ${result.agrees} agree, ${result.differs} differ (${compared.requests} calls)`)
   }
   report.engines = compared
 }
@@ -38,9 +38,10 @@ const selected = arg('measurements') === 'none' ? [] : arg('measurements')?.spli
 report.measurements = runMeasurements02(selected, { engines: ['javascript', ...engines] })
 for (const [name, m] of Object.entries(report.measurements)) {
   for (const d of m.disagreements) console.log(`${name} ${d.example ?? `${d.mode ?? ''}${d.mode ? ' ' : ''}${d.id}`}${d.stage ? ` (${d.stage})` : ''}: engines disagree`)
-  if (m.totals) for (const [engine, t] of Object.entries(m.totals)) console.log(`${name} ${engine}: ${t.match} match, ${t.mismatch} mismatch, ${t.notComparable} not comparable, ${t.failed} failed`)
-  if (m.nativeTotals) for (const [engine, t] of Object.entries(m.nativeTotals)) console.log(`${name} ${engine} own import: ${t.match} match, ${t.mismatch} mismatch, ${t.notComparable} not comparable, ${t.failed} failed`)
+  if (m.totals) for (const [engine, t] of Object.entries(m.totals)) console.log(`${name} ${engine}: ${t.match} match, ${t.declared} declared, ${t.mismatch} mismatch, ${t.notComparable} not comparable, ${t.failed} failed`)
+  if (m.nativeTotals) for (const [engine, t] of Object.entries(m.nativeTotals)) console.log(`${name} ${engine} own import: ${t.match} match, ${t.declared} declared, ${t.mismatch} mismatch, ${t.notComparable} not comparable, ${t.failed} failed`)
   for (const [engine, messages] of Object.entries(m.refused ?? {})) for (const [message, count] of Object.entries(messages)) console.log(`${name} ${engine} refused ${count} imports: ${message}`)
+  if (m.stale?.length) { console.log(`${name}: declared differences that no longer reproduce: ${m.stale.join(', ')}`); process.exitCode = 1 }
   if (m.honesty) console.log(`${name} importDocument honesty: ${JSON.stringify(m.honesty)}`)
   if (m.kind === 'source-agreement') console.log(`${name}: ${m.rows.filter(r => r.semanticAgreement && r.htmlAgreement).length} of ${m.rows.length} generated sources agree`)
   if (m.kind === 'roundtrip') for (const c of m.chains) { const s = m.summary[c.id]; console.log(`${name} ${c.id}: meaning ${s.meaning.kept}/${s.meaning.measured} kept, ${s.meaning.errors} errors; spelling ${Object.entries(s.spelling).map(([d, v]) => `${d} ${v.kept}/${v.measured}`).join(', ')}; ${s.notApplicable.length} not applicable`) }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { compareHtml02, inventory02, measurementCalls, meaning02, positionSummary02, runHtmlSuite02, runRoundtrip02, runSourceAgreement02, sameHtml } from '../scripts/compat/measurements-0.2.mjs'
+import { compareHtml02, declarations02, inventory02, measurementCalls, meaning02, positionSummary02, runHtmlSuite02, runRoundtrip02, runSourceAgreement02, sameHtml } from '../scripts/compat/measurements-0.2.mjs'
 import { parseTree } from '../scripts/compat/engines-0.2.mjs'
 
 // carve-js answers for every engine, except where a test replaces one engine's answer.
@@ -23,8 +23,8 @@ test('an HTML suite imports with carve-js and lists an engine disagreement with 
   const seen = []
   const result = runHtmlSuite02({ kind: 'commonmark-spec', examples, from: 'markdown', sourceKey: 'markdown', call: (engine, requests) => { seen.push([engine, requests.map(r => r.call)]); return call(engine, requests) } })
   assert.deepEqual(seen.map(([engine, calls]) => [engine, calls[0]]), [['javascript', 'import'], ['javascript', 'renderSource'], ['php', 'renderSource'], ['rust', 'renderSource'], ['php', 'import'], ['rust', 'import'], ['php', 'renderSource'], ['rust', 'renderSource']])
-  assert.deepEqual(result.totals.javascript, { match: 2, mismatch: 0, notComparable: 0, failed: 0 })
-  assert.deepEqual(result.totals.rust, { match: 1, mismatch: 1, notComparable: 0, failed: 0 })
+  assert.deepEqual(result.totals.javascript, { match: 2, mismatch: 0, declared: 0, notComparable: 0, failed: 0 })
+  assert.deepEqual(result.totals.rust, { match: 1, mismatch: 1, declared: 0, notComparable: 0, failed: 0 })
   assert.deepEqual(result.honesty, { ok: 2, reported: 0, 'silent-loss': 0, 'false-loss': 0 })
   // The fake rust renders its own import of C the same way, so the import stage differs too.
   assert.deepEqual(result.disagreements.map(d => [d.example, d.stage]), [[2, 'render'], [2, 'import']])
@@ -32,7 +32,7 @@ test('an HTML suite imports with carve-js and lists an engine disagreement with 
   assert.deepEqual([d.input, d.carve, d.outputs.rust, d.status.rust], ['C\n', 'C\n', '<p>D</p>', 'mismatch'])
   assert.deepEqual(Object.keys(d.outputs), ['javascript', 'php', 'rust'])
   assert.deepEqual(own.outputs.rust, { carve: 'C\n', html: '<p>D</p>' })
-  assert.deepEqual(result.nativeTotals.php, { match: 2, mismatch: 0, notComparable: 0, failed: 0 })
+  assert.deepEqual(result.nativeTotals.php, { match: 2, mismatch: 0, declared: 0, notComparable: 0, failed: 0 })
 })
 
 test('an engine that cannot render is a failed row and a disagreement', () => {
@@ -85,4 +85,22 @@ test('the roundtrip lists 0.2 readings without the spelling and a chain that dif
   assert.equal(fmt.length, result.summary['rust-fmt'].meaning.measured)
   assert.equal(fmt[0].outputs.rust, 'Other.\n')
   assert.equal(typeof fmt[0].input, 'string')
+})
+
+test('a declared difference is counted apart, and one that stops reproducing is stale', () => {
+  const examples = [{ example: 1, section: 'S', markdown: 'A *b*\n', html: '<p>A <strong>b</strong></p>\n' }, { example: 2, section: 'S', markdown: 'C\n', html: '<p>C</p>\n' }]
+  const declaration = { id: 'd', clause: 'C2-B-062', reason: 'test', examples: [1, 2] }
+  const result = runHtmlSuite02({ kind: 'k', examples, from: 'markdown', sourceKey: 'markdown', engines: ['javascript'], declared: new Map([[1, declaration], [2, declaration]]) })
+  assert.deepEqual(result.rows.map(r => r.results.javascript.status), ['declared', 'match'])
+  assert.deepEqual([result.stale, result.declarations.map(d => d.id), result.totals.javascript.declared], [[2], ['d'], 1])
+  assert.deepEqual(result.honesty, { ok: 1, reported: 0, 'silent-loss': 0, 'false-loss': 0 })
+  assert.throws(() => declarations02('commonmark', [{ example: 1 }], { schemaVersion: 1, commonmark: [{ ...declaration, examples: [9] }] }), /no example 9/)
+  assert.throws(() => declarations02('commonmark', [{ example: 1 }], { schemaVersion: 1, commonmark: [{ ...declaration, examples: [1], clause: 'P0-003' }] }), /cites its clause/)
+})
+
+test('a destination is compared as a URL, and raw HTML and the math role are no difference', () => {
+  assert.equal(compareHtml02('<p><a href="/%C3%BC">a</a></p>', '<p><a href="/ü">a</a></p>').status, 'match')
+  assert.equal(compareHtml02('<p><span class="math inline">\\(x\\)</span></p>', '<p><span class="math inline" role="math">\\(x\\)</span></p>').status, 'match')
+  const examples = [{ example: 1, section: 'S', markdown: '<u>\n*x*\n</u>\n', html: '<u>\n*x*\n</u>\n' }]
+  assert.equal(runHtmlSuite02({ kind: 'k', examples, from: 'markdown', sourceKey: 'markdown', engines: ['javascript'] }).rows[0].results.javascript.status, 'match')
 })

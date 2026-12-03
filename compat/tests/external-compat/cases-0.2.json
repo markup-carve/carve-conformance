@@ -3863,5 +3863,76 @@
         "path": "/children/0/children/0/children/0/children/0/align"
       }
     }
-  }
+  },
+  "addedLosses": [
+    {
+      "id": "leaf-extension-export",
+      "clause": "C2-A-222",
+      "direction": "export",
+      "tools": [
+        "mdast",
+        "hast",
+        "commonmark",
+        "cmark",
+        "djot",
+        "docutils",
+        "asciidoctor",
+        "md4c",
+        "pandoc"
+      ],
+      "carve": "::youtube[dQw4w9WgXcQ]{title=\"Talk\" width=640}\n\nAfter it.\n",
+      "expected": {
+        "code": "unsupported-node",
+        "fidelity": "degraded",
+        "path": "/children/0"
+      },
+      "retained": "dQw4w9WgXcQ"
+    },
+    {
+      "id": "snippet-export",
+      "clause": "C2-A-221",
+      "direction": "export",
+      "tools": [
+        "mdast",
+        "hast",
+        "commonmark",
+        "cmark",
+        "djot",
+        "docutils",
+        "asciidoctor",
+        "md4c",
+        "pandoc"
+      ],
+      "carve": "{$who}: World\n\nHello {{ $who }}.\n\n{{ $who }}\n",
+      "expected": {
+        "code": "unsupported-node",
+        "fidelity": "degraded",
+        "path": "/children/1/children/1"
+      },
+      "retained": "Hello World."
+    },
+    {
+      "id": "snippet-definition-export",
+      "clause": "C2-A-220",
+      "direction": "export",
+      "tools": [
+        "mdast",
+        "hast",
+        "commonmark",
+        "cmark",
+        "djot",
+        "docutils",
+        "asciidoctor",
+        "md4c",
+        "pandoc"
+      ],
+      "carve": "{$who}: World\n\nHello {{ $who }}.\n",
+      "expected": {
+        "code": "unsupported-node",
+        "fidelity": "degraded",
+        "path": "/children/0"
+      },
+      "retained": "Hello World."
+    }
+  ]
 }

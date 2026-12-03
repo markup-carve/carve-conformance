@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "commonmark": [
+    { "id": "one-item-loose-list", "clause": "C2-B-062", "reason": "A list with one item is tight, and no Carve source spells it loose.", "examples": [5, 109, 254, 264, 270, 271, 286, 287, 288, 290] },
+    { "id": "later-paragraph-of-tight-item", "clause": "C2-H-034", "reason": "Only the first paragraph of a tight item is written without <p>.", "examples": [300] },
+    { "id": "code-language-characters", "clause": "C2-B-225", "reason": "A language word holds no such character; the importer reports the field.", "examples": [34, 144] },
+    { "id": "empty-heading", "clause": "C2-M-069", "reason": "A heading needs content.", "examples": [79] },
+    { "id": "title-line-break", "clause": "C2-I-069", "reason": "A link title stands on one line; the importer reports the field.", "examples": [196] },
+    { "id": "code-span-edge-space", "clause": "C2-I-016", "reason": "A space next to a backtick at the edge of a code span is not kept; the importer reports the field.", "examples": [331] },
+    { "id": "destination-as-written", "clause": "C2-A-112", "reason": "A destination holds the authored characters; the reference HTML percent-encodes a backslash and brackets.", "examples": [202, 538] },
+    { "id": "raw-line-end-spaces", "clause": "C2-I-002", "reason": "Spaces at the end of a content line are dropped, also in raw HTML; the importer reports them.", "examples": [642] }
+  ],
+  "djot": [
+    { "id": "empty-heading", "clause": "C2-M-069", "reason": "A heading needs content; the importer reports it.", "examples": ["headings.test:44"] },
+    { "id": "unresolved-reference", "clause": "C2-I-085", "reason": "An unresolved reference renders as its source text; djot.js writes a link without a destination. The importer reports it.", "examples": ["links_and_images.test:95", "links_and_images.test:104", "links_and_images.test:118"] },
+    { "id": "link-in-link", "clause": "C2-I-071", "reason": "A link holds no other link.", "examples": ["links_and_images.test:223"] },
+    { "id": "empty-code-span", "clause": "C2-W-116", "reason": "A code span without content has no spelling.", "examples": ["raw.test:21", "regression.test:36"] }
+  ]
+}

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// carve-php next2 boundary: a JSON list of requests in, one {ok} or {error} per request out.
+// carve-php 0.2 boundary: a JSON list of requests in, one {ok} or {error} per request out.
 $root = getenv('CARVE_PHP_NEXT2_ROOT') ?: __DIR__ . '/../../.cache/engines/php-next2';
 require $root . '/vendor/autoload.php';
 
@@ -35,7 +35,7 @@ foreach ($requests as $request) {
             'import' => (static function () use ($request): array {
                 $imported = Carve::importDocument($request['source'], ['from' => $request['from']]);
 
-                return ['source' => $imported->source, 'diagnostics' => array_map(static fn ($d): array => ['code' => $d->code, 'severity' => $d->severity, 'channel' => $d->channel, 'foreignType' => $d->foreignType], $imported->diagnostics)];
+                return ['source' => $imported->source, 'diagnostics' => array_map(static fn ($d): array => ['code' => $d->code, 'severity' => $d->severity, 'channel' => $d->channel, 'foreignType' => $d->foreignType, 'fidelity' => $d->fidelity ?? null], $imported->diagnostics)];
             })(),
         }];
     } catch (Throwable $error) {
