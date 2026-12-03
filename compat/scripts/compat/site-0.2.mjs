@@ -10,7 +10,7 @@ export function validateReport02(report) {
   assert.ok(report.generatedAt, 'The Carve 0.2 report has no measurement time')
   assert.equal(report.schema?.sha256, hash('resources/ast-schema-0.2.json'), '0.2 schema changed after this report was measured')
   assert.equal(report.engineConfigSha256, hash('resources/engines.json'), 'Engine pins changed after the Carve 0.2 measurement')
-  assert.equal(report.casesSha256, hash('tests/external-compat/cases-0.2.json'), 'cases-0.2.json changed after this report was measured')
+  for (const file of ['external-compat/cases.json', 'external-compat/losses.json', 'external-compat/cases-0.2.json', 'declared-0.2.json']) assert.equal(report.fixtureHashes?.[file], hash(`tests/${file}`), `${file} changed after this report was measured`)
   for (const status of ['passed', 'declared', 'pending', 'failed']) assert.equal(report.rows.filter(r => r.status === status).length, report[status], `Inconsistent ${status} count in the Carve 0.2 report`)
 }
 
@@ -18,7 +18,8 @@ const tally = (rows, key) => rows.reduce((out, row) => ({ ...out, [key(row)]: (o
 
 export function summary02(report) {
   const m = report.measurements ?? {}
-  const suite = (s, examples) => s && { examples, totals: s.nativeTotals, declarations: s.declarations, disagreements: s.disagreements.map(d => ({ example: d.example, section: d.section, stage: d.stage, input: d.input, status: d.status, outputs: d.outputs })) }
+  const unsolved = row => Object.values(row.native ?? {}).some(r => ['mismatch', 'failed'].includes(r.status))
+  const suite = (s, examples) => s && { examples, totals: s.nativeTotals, declarations: s.declarations, mismatches: s.rows.filter(unsolved).map(r => ({ example: r.example, section: r.section, input: r.input, expectedHtml: r.expectedHtml, native: r.native })), disagreements: s.disagreements.map(d => ({ example: d.example, section: d.section, stage: d.stage, input: d.input, status: d.status, outputs: d.outputs })) }
   return {
     schemaVersion: 1,
     generatedAt: report.generatedAt,
@@ -27,7 +28,7 @@ export function summary02(report) {
     totals: { passed: report.passed, declared: report.declared, pending: report.pending, failed: report.failed },
     tools: report.selected.map(tool => {
       const rows = report.rows.filter(r => r.tool === tool)
-      return { tool, supported: tally(rows.filter(r => r.kind === 'supported'), r => r.status), losses: tally(rows.filter(r => r.kind !== 'supported'), r => r.status) }
+      return { tool, supported: tally(rows.filter(r => r.kind === 'supported'), r => r.status), losses: tally(rows.filter(r => r.kind === 'loss'), r => r.status), retired: tally(rows.filter(r => r.kind === 'retired-loss'), r => r.status) }
     }),
     notable: report.rows.filter(r => r.status !== 'passed').map(r => ({ tool: r.tool, case: r.case, status: r.status, error: r.error, declared: r.declared ?? r.pending })),
     agreement: report.engines && { calls: report.engines.requests, engines: Object.fromEntries(Object.entries(report.engines.engines).map(([id, e]) => [id, { agrees: e.agrees, byCall: e.byCall, differences: e.differences }])) },

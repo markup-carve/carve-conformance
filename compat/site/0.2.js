@@ -59,7 +59,7 @@ function fill(data) {
     $('#pins').append(node('dt', label), dd)
   }
 
-  table('#readers-table', 'Comparisons per foreign reader', ['Reader', 'Cases passed', 'Declared', 'Failed', 'Losses reported', 'Losses failed'], data.tools.map(t => [toolNames[t.tool] ?? t.tool, t.supported.passed ?? 0, t.supported.declared ?? 0, t.supported.failed ?? 0, t.losses.passed ?? 0, t.losses.failed ?? 0]))
+  table('#readers-table', 'Comparisons per foreign reader', ['Reader', 'Cases passed', 'Declared', 'Failed', 'Losses reported', 'Losses failed', 'Kept since 0.1'], data.tools.map(t => [toolNames[t.tool] ?? t.tool, t.supported.passed ?? 0, t.supported.declared ?? 0, t.supported.failed ?? 0, t.losses.passed ?? 0, t.losses.failed ?? 0, t.retired.passed ?? 0]))
   const declaredRows = data.notable.filter(r => r.status === 'declared')
   if (declaredRows.length) list('#notable', 'Declared differences', [declared(declaredRows.map(r => ({ ...r, ...r.declared })), r => `${toolNames[r.tool]}: ${r.case}`)])
   list('#notable', 'Failed comparisons', data.notable.filter(r => r.status === 'failed').map(r => node('p', r.error, 'status-bad')))
@@ -79,7 +79,9 @@ function fill(data) {
   table('#suites-table', 'Suite examples per engine', ['Suite and engine', 'Match', 'Declared', 'Mismatch', 'Not comparable', 'Failed'], suites.flatMap(([label, s]) => Object.entries(s.totals).map(([id, t]) => [`${label}, ${names[id]}`, t.match, t.declared, t.mismatch, t.notComparable, t.failed])))
   for (const [label, s] of suites) {
     if (s.declarations.length) list('#suite-findings', `${label}: declared examples`, [declared(s.declarations, d => d.example)])
-    list('#suite-findings', `${label}: examples the engines handle differently`, s.disagreements.map(d => finding(`Example ${d.example}, ${d.section} (${d.stage})`, [['Input', d.input], ...Object.entries(d.outputs).map(([id, o]) => [`${names[id]}: ${d.status[id]}`, o.carve ?? o])])))
+    const output = o => o.error ? shown(o.error) : typeof o === 'string' ? o : `${o.carve}\n${shown(o.html)}`
+    list('#suite-findings', `${label}: examples that do not match the suite`, s.mismatches.map(d => finding(`Example ${d.example}, ${d.section}`, [['Input', d.input], ['Suite HTML', d.expectedHtml], ...Object.entries(d.native).map(([id, o]) => [`${names[id]}: ${o.status}`, output(o)])])))
+    list('#suite-findings', `${label}: examples the engines handle differently`, s.disagreements.map(d => finding(`Example ${d.example}, ${d.section} (${d.stage})`, [['Input', d.input], ...Object.entries(d.outputs).map(([id, o]) => [`${names[id]}: ${d.status[id]}`, output(o)])])))
   }
 
   if (data.sourceAgreement) $('#source-agreement').textContent = `The engines agree on ${data.sourceAgreement.agree} of ${data.sourceAgreement.sources} generated sources. The table shows how many documents keep their meaning on the way through another format and back.`

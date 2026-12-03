@@ -19,7 +19,7 @@ test('a run without a 0.2 report says so, and evidence stays text', async ({ pag
   await expect(page.locator('#status')).toHaveText('Carve 0.2 was not measured in this report.')
   test.skip(!summary, 'Carve 0.2 was not measured')
   const payload = '<img src=x onerror="window.injected=true">'
-  const changed = { ...summary, djot: undefined, commonmark: { ...summary.commonmark, disagreements: [{ example: 1, section: payload, stage: 'import', input: payload, status: { javascript: 'match' }, outputs: { javascript: { carve: payload } } }] } }
+  const changed = { ...summary, djot: undefined, commonmark: { ...summary.commonmark, mismatches: [], disagreements: [{ example: 1, section: payload, stage: 'import', input: payload, status: { javascript: 'match' }, outputs: { javascript: { carve: payload, html: payload } } }] } }
   await page.unroute('**/0.2-summary.json')
   await page.route('**/0.2-summary.json', route => route.fulfill({ json: changed }))
   await page.reload()

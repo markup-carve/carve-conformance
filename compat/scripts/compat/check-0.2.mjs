@@ -314,13 +314,15 @@ export async function runCompat({ tools = toolNames, cases = cases02() } = {}) {
 
 const sha256 = path => createHash('sha256').update(readFileSync(new URL(path, import.meta.url))).digest('hex')
 
+export const fixtureFiles02 = ['external-compat/cases.json', 'external-compat/losses.json', 'external-compat/cases-0.2.json', 'declared-0.2.json']
+
 export function reportHeader(rows, selected) {
   return {
     schemaVersion: 1,
     generatedAt: new Date().toISOString(),
     astVersion: AST_VERSION,
     engineConfigSha256: sha256('../../resources/engines.json'),
-    casesSha256: sha256('../../tests/external-compat/cases-0.2.json'),
+    fixtureHashes: Object.fromEntries(fixtureFiles02.map(file => [file, sha256(`../../tests/${file}`)])),
     engine: engineMetadata(),
     schema: { ...JSON.parse(readFileSync(new URL('../../resources/provenance-0.2.json', import.meta.url))), sha256: sha256('../../resources/ast-schema-0.2.json') },
     selected,
