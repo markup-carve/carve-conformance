@@ -118,7 +118,7 @@ export const engineView = html => renderedWhitespace(semantics(fromHast(parseHtm
 export const sameHtml = (a, b) => isDeepStrictEqual(engineView(a), engineView(b))
 
 // Differences from a suite's HTML that a 0.2 clause decides, each with the 0.2 render. Any other render of the example
-// is a mismatch, and one that matches the suite is listed as stale.
+// is a mismatch, and the example is listed as stale.
 export const declared02 = JSON.parse(readFileSync(new URL('../../tests/declared-0.2.json', import.meta.url)))
 export function declarations02(suite, examples, data = declared02) {
   assert.equal(data.schemaVersion, 1)
@@ -193,7 +193,7 @@ export function runHtmlSuite02({ kind, examples, from, sourceKey, expectedGenera
     }
     const js = row.results.javascript
     if (declared.has(e.example)) row.declared = { id: declared.get(e.example).id, clause: declared.get(e.example).clause }
-    if (js?.status === 'match' && declared.has(e.example)) stale.push(e.example)
+    if (js && js.status !== 'declared' && declared.has(e.example)) stale.push(e.example)
     if (js && ['match', 'mismatch'].includes(js.status)) { row.honesty = honesty02(js.status === 'match', row.reportClass); honesty[row.honesty]++ }
     const others = engines.filter(engine => engine !== 'javascript')
     const differs = engine => row.results[engine].html === undefined || !sameHtml(js.html, row.results[engine].html)

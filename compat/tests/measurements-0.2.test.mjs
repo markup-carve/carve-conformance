@@ -95,7 +95,8 @@ test('a declared difference is counted apart, and one that stops reproducing is 
   assert.deepEqual(result.rows.map(r => r.results.javascript.status), ['declared', 'match'])
   assert.deepEqual([result.stale, result.declarations.map(d => d.example), result.totals.javascript.declared], [[2], [1, 2], 1])
   // A render that is neither the suite's nor the declared one is a regression.
-  assert.equal(run({ ...declaration, examples: [{ example: 1, html: '<p>A b</p>' }] }).rows[0].results.javascript.status, 'mismatch')
+  const changed = run({ ...declaration, examples: [{ example: 1, html: '<p>A b</p>' }] })
+  assert.deepEqual([changed.rows[0].results.javascript.status, changed.stale], ['mismatch', [1]])
   assert.deepEqual(result.honesty, { ok: 1, reported: 0, 'silent-loss': 0, 'false-loss': 0 })
   assert.throws(() => declarations02('commonmark', [{ example: 1 }], { schemaVersion: 1, commonmark: [{ ...declaration, examples: [{ example: 9, html: '' }] }] }), /no example 9/)
   assert.throws(() => declarations02('commonmark', [{ example: 1 }], { schemaVersion: 1, commonmark: [{ ...declaration, examples: [{ example: 1, html: '' }], clause: 'P0-003' }] }), /cites its clause/)
