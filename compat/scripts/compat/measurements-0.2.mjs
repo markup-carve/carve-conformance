@@ -90,7 +90,18 @@ export function renderedWhitespace(tree) {
 }
 
 // A destination is compared as the URL it names, however it is percent-encoded.
-const compared = tree => renderedWhitespace(percentEncodeDestination(tree))
+const compared = tree => renderedWhitespace(percentEncodeDestination(withoutMathRole(tree)))
+// Every Carve render writes `role="math"` on a math span; the reference HTML has none. Neither side keeps it.
+function withoutMathRole(tree) {
+  if (Array.isArray(tree)) return tree.map(withoutMathRole)
+  if (!tree || typeof tree !== 'object') return tree
+  const out = Object.fromEntries(Object.entries(tree).map(([key, value]) => [key, withoutMathRole(value)]))
+  if (out.type !== 'span' || !out.attrs?.classes?.includes('math') || !out.attrs.keyValues) return out
+  const keyValues = out.attrs.keyValues.filter(([key, value]) => key !== 'role' || value !== 'math')
+  const { keyValues: _, ...attrs } = out.attrs
+  return { ...out, attrs: keyValues.length ? { ...attrs, keyValues } : attrs }
+}
+
 // Both suites expect raw HTML in the output; a Carve render writes it only with `rawHtml` (C2-H-053).
 const suiteRender = { rawHtml: true }
 
@@ -98,7 +109,7 @@ const suiteRender = { rawHtml: true }
 export function compareHtml02(expectedHtml, carveHtml, { expectedGenerated = false } = {}) {
   const expectedContext = context('commonmark-spec')
   const expected = compared(semantics(fromHast(parseHtml(layout(expectedHtml)), expectedContext, expectedGenerated ? { generated: true, renderer: 'djot', keepDivs: true } : {})))
-  const actual = compared(semantics(fromHast(parseHtml(layout(carveHtml)), context('carve'), { generated: true, renderer: 'carve', normalizeListDelimiter: true, ...(expectedHtml.includes('role="math"') ? { authoredKeyValues: new Set(['role=math']) } : {}), ...(expectedGenerated ? { keepDivs: true } : {}) })))
+  const actual = compared(semantics(fromHast(parseHtml(layout(carveHtml)), context('carve'), { generated: true, renderer: 'carve', normalizeListDelimiter: true, ...(expectedGenerated ? { keepDivs: true } : {}) })))
   return { status: expectedContext.diagnostics.some(loss) ? 'not-comparable' : isDeepStrictEqual(expected, actual) ? 'match' : 'mismatch', expected, actual }
 }
 
