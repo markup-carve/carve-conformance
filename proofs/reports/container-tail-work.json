@@ -1,10 +1,10 @@
 {
   "metadata": {
     "baseline": {
-      "source": "github:markup-carve/carve-js#8fe00fd672e1d9af43fe1f92ca1cc64387412990",
+      "source": "github:markup-carve/carve-js#a01cf96a2555e6408a834a3c768410aba65a0298",
       "version": "0.1.8",
-      "resolved": "git+ssh://git@github.com/markup-carve/carve-js.git#8fe00fd672e1d9af43fe1f92ca1cc64387412990",
-      "integrity": "sha512-hdguh1FNMdMV1+AZkEfeFmIqLFIjedaTTTOIWtssbki690MiUf+Eluh8HduKh4PiJgP9S8KuYX6TwPde15854g=="
+      "resolved": "git+ssh://git@github.com/markup-carve/carve-js.git#a01cf96a2555e6408a834a3c768410aba65a0298",
+      "integrity": "sha512-/tlCwbVGNjH5rDWeBRoVD8xTETWJi2UMQRRGLvRSWkmypi68SlwYsS4DaCNxCQmJLTqvKZj4xadMwW72kK8HRw=="
     },
     "candidate": {
       "source": "github:markup-carve/carve-js#5001ebb049eda7b68e1905aa96ccf47aa92b1109",

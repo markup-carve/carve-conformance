@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { cases } from '../proofs/layout/cases-0.2.mjs'
 import { classify, compareEngine, generateChecks } from '../scripts/layout-0.2-check.mjs'
 
-test('0.2 readings agree with carve-js next2', () => {
+test('0.2 readings agree with carve-js', () => {
   assert.deepEqual(compareEngine(), [
     'post-blank-between-base-and-content',
     'interrupter-rejects-claim',
@@ -18,7 +18,7 @@ test('0.2 readings agree with carve-js next2', () => {
 test('a changed engine result cannot pass as the old reading', () => {
   const changed = structuredClone(cases)
   changed.find(c => c.name === 'ordinary-claim-at-base').owner = 'outside'
-  assert.throws(() => compareEngine(changed), /carve-js next2 changed/)
+  assert.throws(() => compareEngine(changed), /carve-js changed/)
 })
 
 test('a missing target is a failed comparison, not an unowned line', () => {

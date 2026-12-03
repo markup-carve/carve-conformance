@@ -87,7 +87,7 @@ export function compareEngine(entries = cases) {
   const changed = []
   for (const entry of entries) {
     validateReading(entry)
-    assert.equal(observedOwner(entry), entry.owner, `${entry.name}: carve-js next2 changed; reassess the reading`)
+    assert.equal(observedOwner(entry), entry.owner, `${entry.name}: carve-js changed; reassess the reading`)
     if (entry.owner !== entry.owner01) changed.push(entry.name)
   }
   return changed

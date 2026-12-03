@@ -1,6 +1,6 @@
 # Remaining container tail work
 
-Baseline: `github:markup-carve/carve-js#8fe00fd672e1d9af43fe1f92ca1cc64387412990`.
+Baseline: `github:markup-carve/carve-js#a01cf96a2555e6408a834a3c768410aba65a0298`.
 Candidate: `github:markup-carve/carve-js#5001ebb049eda7b68e1905aa96ccf47aa92b1109`.
 The evaluated reader includes merged [parser PR #2378](https://github.com/markup-carve/carve-js/pull/2378)
 and [PR #2379](https://github.com/markup-carve/carve-js/pull/2379). The snapshots also
