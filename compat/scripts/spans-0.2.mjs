@@ -1,5 +1,5 @@
 // Measures the span cases of external-compat/cases.json against a carve-js 0.2 build.
-// Usage: node scripts/spans-0.2.mjs <carve-js next2 checkout, built> [--check]
+// Usage: node scripts/spans-0.2.mjs <carve-js 0.2 checkout, built> [--check]
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'

@@ -1,4 +1,4 @@
-// carve-php and carve-rs next2 on the reference trees of the 0.2 lane, compared with carve-js next2.
+// carve-php and carve-rs on the reference trees of the 0.2 lane, compared with carve-js.
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
@@ -14,15 +14,15 @@ const rootOf = engine => process.env[engine === 'php' ? 'CARVE_PHP_NEXT2_ROOT' :
 
 export function nativeMetadata(engine) {
   const root = rootOf(engine), pin = pins[`${engine}-next2`]
-  if (!existsSync(root)) throw new Error(`${engine} next2 is not provisioned at ${root}; run npm run compat:provision`)
+  if (!existsSync(root)) throw new Error(`${engine} 0.2 is not provisioned at ${root}; run npm run compat:provision`)
   const revision = run('git', ['rev-parse', 'HEAD'], '', root).trim()
-  if (run('git', ['status', '--porcelain', '--untracked-files=no', '--ignore-submodules=all'], '', root).trim()) throw new Error(`${engine} next2 source has modified tracked files`)
-  if (revision !== pin.revision) throw new Error(`${engine} next2 source revision differs from resources/engines.json`)
-  if (engine === 'php') return { name: 'Carve PHP (next2)', revision, repository: pin.repository, runtime: run(process.env.CARVE_PHP ?? 'php', ['--version'], '').split('\n')[0], root }
+  if (run('git', ['status', '--porcelain', '--untracked-files=no', '--ignore-submodules=all'], '', root).trim()) throw new Error(`${engine} 0.2 source has modified tracked files`)
+  if (revision !== pin.revision) throw new Error(`${engine} 0.2 source revision differs from resources/engines.json`)
+  if (engine === 'php') return { name: 'Carve PHP 0.2', revision, repository: pin.repository, runtime: run(process.env.CARVE_PHP ?? 'php', ['--version'], '').split('\n')[0], root }
   const binary = `${root}/bin/carve`, build = JSON.parse(readFileSync(`${root}/bin/build.json`))
   const sha = createHash('sha256').update(readFileSync(binary)).digest('hex')
-  if (build.revision !== revision || build.binarySha256 !== sha) throw new Error('Rust next2 binary does not match its pinned build manifest')
-  return { name: 'Carve Rust (next2)', revision, repository: pin.repository, version: readFileSync(`${root}/Cargo.toml`, 'utf8').match(/^version\s*=\s*"([^"]+)"/m)[1], binarySha256: sha, root, binary }
+  if (build.revision !== revision || build.binarySha256 !== sha) throw new Error('Rust 0.2 binary does not match its pinned build manifest')
+  return { name: 'Carve Rust 0.2', revision, repository: pin.repository, version: readFileSync(`${root}/Cargo.toml`, 'utf8').match(/^version\s*=\s*"([^"]+)"/m)[1], binarySha256: sha, root, binary }
 }
 
 const diagnosticPairs = list => (list ?? []).map(d => ({ code: d.code, path: d.path ?? null }))

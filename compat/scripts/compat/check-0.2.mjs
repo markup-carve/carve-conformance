@@ -30,6 +30,16 @@ export function validateSpellings(data = spellings) {
       assert.ok(entry.retired.keeps?.path && entry.retired.keeps.type && Array.isArray(entry.retired.keeps.children), `${id}: a retired loss names the structure it keeps`)
     }
   }
+  for (const c of data.addedLosses ?? []) {
+    assert.match(c.id, /^[a-z0-9-]+$/)
+    assert.ok(!lossIds.has(c.id), `${c.id}: an added loss reuses a loss identifier`)
+    assert.equal(c.direction, 'export', `${c.id}: an added loss starts from a Carve 0.2 source`)
+    assert.ok(typeof c.carve === 'string' && c.retained?.length > 0, `${c.id}: missing source or retained text`)
+    assert.ok(c.tools.length > 0 && c.tools.every(t => toolNames.includes(t)), `${c.id}: unknown loss tool`)
+    assert.ok(typeof c.expected?.code === 'string' && typeof c.expected.path === 'string' && ['degraded', 'dropped'].includes(c.expected.fidelity), `${c.id}: missing expected loss`)
+    assert.match(c.clause, /^C2-[A-Z]-\d{3}$/, `${c.id}: an added loss names the clause of its node`)
+    lossIds.add(c.id)
+  }
   for (const c of data.added) {
     assert.match(c.id, /^[a-z0-9-]+$/)
     assert.ok(!ids.has(c.id), `${c.id}: an added case reuses a 0.1 case identifier`)
@@ -235,6 +245,11 @@ export async function checkExportLoss(tool, fixture) {
     assert.ok(pinned.ast || carve, `${fixture.id}: an export loss needs a 0.2 tree or Carve source`)
     const tree = pinned.ast ?? parseTree(carve)
     validateTree(tree)
+    progress.evidence.expectedAst = tree
+    if (carve) {
+      assert.deepEqual(semantics(parseTree(writeSource(tree))), semantics(tree), `${tool}/${fixture.id}: Carve source round trip`)
+      progress.checks.push('carve-source-roundtrip')
+    }
     const exported = exportForeign(tool, tree)
     progress.evidence.exportedSource = exported.source
     const reread = await readForeign(tool, exported.source)
@@ -264,7 +279,9 @@ export async function checkRetiredLoss(tool, fixture, retired) {
   return { tool, case: fixture.id, status: 'passed', kind: 'retired-loss', retired, checks: ['ast-schema', 'no-loss', 'retained-content'], diagnostics: result.diagnostics, evidence: { direction: 'import', source: fixture.source, ast: result.ast } }
 }
 
-export async function runLosses({ tools = toolNames, cases = lossCorpus.cases } = {}) {
+export const losses02 = () => [...lossCorpus.cases, ...spellings.addedLosses]
+
+export async function runLosses({ tools = toolNames, cases = losses02() } = {}) {
   const rows = []
   for (const fixture of cases) for (const tool of fixture.tools) {
     if (!tools.includes(tool)) continue

@@ -13,15 +13,15 @@ const allFormats = ['gfm', 'markdown', 'djot', 'html']
 export const importerEngines02 = { javascript: allFormats, php: allFormats, rust: allFormats }
 export const honestyOutcomes02 = ['ok', 'reported', 'silent-loss', 'false-loss', 'refused']
 
-// C2-M-080, C2-M-083: every importer code is a render-loss entry; only `import-whitespace-normalized` (a hint) changes no visible text.
-export const reportClass02 = diagnostics => diagnostics.some(d => d.severity !== 'hint') ? 'names-loss' : 'clean'
+// C2-M-080, C2-M-083: an importer entry names a loss, except a hint and an assessment that says the structure was kept or normalized.
+export const reportClass02 = diagnostics => diagnostics.some(d => d.severity !== 'hint' && !['preserved', 'normalized'].includes(d.fidelity)) ? 'names-loss' : 'clean'
 
 export function honesty02(kept, cls) {
   if (kept) return cls === 'names-loss' ? 'false-loss' : 'ok'
   return cls === 'names-loss' ? 'reported' : 'silent-loss'
 }
 
-const entry = d => ({ code: d.code, severity: d.severity, channel: d.channel, foreignType: d.foreignType ?? null })
+export const entry = d => ({ code: d.code, severity: d.severity, channel: d.channel, foreignType: d.foreignType ?? null, ...(d.fidelity ? { fidelity: d.fidelity } : {}) })
 const lossy = diagnostics => diagnostics.filter(d => ['degraded', 'dropped'].includes(d.fidelity))
 
 // The supported rows whose reader has an importer: their source and the foreign rendering the import must match.
@@ -54,7 +54,7 @@ export function importCalls(engine, requests) {
   })
 }
 
-// The import is rendered by carve-js next2, so the check measures the importer and not a renderer.
+// The import is rendered by carve-js, so the check measures the importer and not a renderer.
 export function checkImport(input, result) {
   if (result.error) return { outcome: 'refused', error: result.error }
   const authored = authoredAttributes(input.ast)

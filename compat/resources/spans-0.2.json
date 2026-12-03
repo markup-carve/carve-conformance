@@ -1,6 +1,6 @@
 {
   "description": "The span cases of tests/external-compat/cases.json under Carve 0.2: each authored 0.1 tree, migrated, and each HTML input, imported, is written to Carve source and parsed again. The lane still measures 0.1; this records what its span expectations become.",
-  "measuredAgainst": "carve next2 9a0ee00 (spec/0.2), carve-js next2 42644b7",
+  "measuredAgainst": "carve main 9706b23 (spec/0.2), carve-js main 8847f60",
   "ticket": "markup-carve/carve-conformance#28",
   "clauses": [
     "C2-B-172",
@@ -49,9 +49,9 @@
         ],
         "result": "refused",
         "diagnostics": [
-          "structure-unspellable /children/0/children/1/children/1/children/1",
           "field-unspellable /children/0/children/0/attrs",
           "field-unspellable /children/0/children/1/attrs",
+          "structure-unspellable /children/0/children/1/children/1/children/1",
           "field-unspellable /children/0/children/2/attrs"
         ]
       },
@@ -61,9 +61,9 @@
         ],
         "result": "refused",
         "diagnostics": [
-          "structure-unspellable /children/0/children/1/children/1/children/0",
           "field-unspellable /children/0/children/0/attrs",
           "field-unspellable /children/0/children/1/attrs",
+          "structure-unspellable /children/0/children/1/children/1/children/0",
           "field-unspellable /children/0/children/2/attrs"
         ]
       }
@@ -117,10 +117,10 @@
         ],
         "result": "refused",
         "diagnostics": [
-          "structure-unspellable /children/0/children/1/children/1/children/1",
           "field-unspellable /children/0/columns",
           "field-unspellable /children/0/children/0/attrs",
           "field-unspellable /children/0/children/1/attrs",
+          "structure-unspellable /children/0/children/1/children/1/children/1",
           "field-unspellable /children/0/children/2/attrs"
         ]
       }

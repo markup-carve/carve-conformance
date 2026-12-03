@@ -154,3 +154,15 @@ test('a Djot block caption keeps its text, and hast reports column attributes it
   validateTree(columnAttrs)
   assert.ok(exportForeign('hast', columnAttrs).diagnostics.some(d => d.path === '/children/0/columns/0/attrs' && d.fidelity === 'dropped'))
 })
+
+test('a leaf extension line exports as a paragraph and a snippet use as its text, reported at their own paths', () => {
+  const tree = parseTree('{$in}: deep\n\n{$who}: the {{ $in }} end\n\n::video[clip]\n\nTo {{ $who }} {_go_}.\n')
+  validateTree(tree)
+  const md = exportForeign('mdast', tree)
+  assert.equal(md.source, 'clip\n\nTo the deep end go.\n')
+  const losses = md.diagnostics.filter(d => d.fidelity === 'degraded').map(d => d.path)
+  assert.deepEqual(losses, ['/children/0', '/children/1', '/children/2', '/children/3/children/1', '/children/3/children/3'])
+  const table = exportForeign('hast', parseTree('{$x}: World\n\n| a |\n^ Hello {{ $x }}\n'))
+  assert.match(table.source, /<caption>.*Hello World/)
+  assert.ok(table.diagnostics.some(d => d.path === '/children/1/caption/children/0/children/1'))
+})

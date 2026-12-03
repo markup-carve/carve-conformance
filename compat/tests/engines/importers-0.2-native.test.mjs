@@ -5,7 +5,7 @@ import { importCalls } from '../../scripts/compat/importers-0.2.mjs'
 import { nativeMetadata } from '../../scripts/compat/engines-native-0.2.mjs'
 
 for (const engine of ['php', 'rust']) {
-  test(`carve-${engine === 'rust' ? 'rs' : engine} next2 answers importDocument for HTML`, t => {
+  test(`carve-${engine === 'rust' ? 'rs' : engine} 0.2 answers importDocument for HTML`, t => {
     nativeMetadata(engine)
     const cases = [{ from: 'html', source: '<p>A <strong>b</strong>.</p>' }, { from: 'html', source: '<p><marquee>m</marquee></p>' }]
     const results = importCalls(engine, cases)
@@ -13,6 +13,6 @@ for (const engine of ['php', 'rust']) {
     const [ok, mapped] = results
     assert.equal(ok.ok.source, 'A *b*.\n')
     assert.ok(mapped.ok.diagnostics.some(d => d.code === 'import-element-mapped' && d.foreignType === 'marquee'))
-    t.diagnostic(`${engine} next2: ${results.length} import cases`)
+    t.diagnostic(`${engine} 0.2: ${results.length} import cases`)
   })
 }

@@ -1,5 +1,6 @@
 // CommonMark spec, djot.js tests, source agreement and the source roundtrip on the 0.2 lane.
-// carve-js next2 is the oracle; carve-php and carve-rs next2 run every call their surface has.
+// carve-js is the oracle; carve-php and carve-rs run every call their surface has.
+import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
@@ -12,10 +13,10 @@ import { importDocument } from '@markup-carve/carve-next2/import'
 import { coalesce, context, fromHast, parseHtml, semantics, text } from './trees-0.2.mjs'
 import { parseTree } from './engines-0.2.mjs'
 import { nativeMetadata } from './engines-native-0.2.mjs'
-import { reportClass02, honesty02 } from './importers-0.2.mjs'
+import { entry, reportClass02, honesty02 } from './importers-0.2.mjs'
 import { carveSource, spellings } from './check-0.2.mjs'
 import { corpus } from './check.mjs'
-import { layout, validateSpec } from './commonmark-spec.mjs'
+import { layout, percentEncodeDestination, validateSpec } from './commonmark-spec.mjs'
 import { validateDjotTests } from './djot-tests.mjs'
 import { generatedSources } from './source-agreement.mjs'
 import { variantCases } from './roundtrip.mjs'
@@ -24,7 +25,6 @@ import { structuralDiff } from '../../../site/shared/evidence-tools.js'
 export const measurements02 = ['commonmark', 'djot', 'source-agreement', 'roundtrip']
 export const measuredEngines02 = ['javascript', 'php', 'rust']
 const outputOf = value => typeof value === 'string' ? value : value.value ?? value.html ?? value.output
-const entry = d => ({ code: d.code, severity: d.severity, channel: d.channel, foreignType: d.foreignType ?? null })
 const run = (command, args, input) => execFileSync(command, args, { input, encoding: 'utf8', timeout: 120000, maxBuffer: 256 * 1024 * 1024 })
 
 // One request: parse, renderSource (with options), format, import (from) or exportMarkdown. One { ok } or { error } each.
@@ -89,11 +89,27 @@ export function renderedWhitespace(tree) {
   return out
 }
 
+// A destination is compared as the URL it names, however it is percent-encoded.
+const compared = tree => renderedWhitespace(percentEncodeDestination(withoutMathRole(tree)))
+// Every Carve render writes `role="math"` on a math span; the reference HTML has none. Neither side keeps it.
+function withoutMathRole(tree) {
+  if (Array.isArray(tree)) return tree.map(withoutMathRole)
+  if (!tree || typeof tree !== 'object') return tree
+  const out = Object.fromEntries(Object.entries(tree).map(([key, value]) => [key, withoutMathRole(value)]))
+  if (out.type !== 'span' || !out.attrs?.classes?.includes('math') || !out.attrs.keyValues) return out
+  const keyValues = out.attrs.keyValues.filter(([key, value]) => key !== 'role' || value !== 'math')
+  const { keyValues: _, ...attrs } = out.attrs
+  return { ...out, attrs: keyValues.length ? { ...attrs, keyValues } : attrs }
+}
+
+// Both suites expect raw HTML in the output; a Carve render writes it only with `rawHtml` (C2-H-053).
+const suiteRender = { rawHtml: true }
+
 // The spec's HTML against a Carve render, through the 0.2 HTML reader. Generated Carve hooks are omitted.
 export function compareHtml02(expectedHtml, carveHtml, { expectedGenerated = false } = {}) {
   const expectedContext = context('commonmark-spec')
-  const expected = renderedWhitespace(semantics(fromHast(parseHtml(layout(expectedHtml)), expectedContext, expectedGenerated ? { generated: true, renderer: 'djot', keepDivs: true } : {})))
-  const actual = renderedWhitespace(semantics(fromHast(parseHtml(layout(carveHtml)), context('carve'), { generated: true, renderer: 'carve', normalizeListDelimiter: true, ...(expectedGenerated ? { keepDivs: true } : {}) })))
+  const expected = compared(semantics(fromHast(parseHtml(layout(expectedHtml)), expectedContext, expectedGenerated ? { generated: true, renderer: 'djot', keepDivs: true } : {})))
+  const actual = compared(semantics(fromHast(parseHtml(layout(carveHtml)), context('carve'), { generated: true, renderer: 'carve', normalizeListDelimiter: true, ...(expectedGenerated ? { keepDivs: true } : {}) })))
   return { status: expectedContext.diagnostics.some(loss) ? 'not-comparable' : isDeepStrictEqual(expected, actual) ? 'match' : 'mismatch', expected, actual }
 }
 
@@ -101,16 +117,40 @@ export function compareHtml02(expectedHtml, carveHtml, { expectedGenerated = fal
 export const engineView = html => renderedWhitespace(semantics(fromHast(parseHtml(layout(html)), context('carve'))))
 export const sameHtml = (a, b) => isDeepStrictEqual(engineView(a), engineView(b))
 
-const counts = () => ({ match: 0, mismatch: 0, notComparable: 0, failed: 0 })
+// Differences from a suite's HTML that a 0.2 clause decides, each with the 0.2 render. Any other render of the example
+// is a mismatch, and the example is listed as stale.
+export const declared02 = JSON.parse(readFileSync(new URL('../../tests/declared-0.2.json', import.meta.url)))
+export function declarations02(suite, examples, data = declared02) {
+  assert.equal(data.schemaVersion, 1)
+  const known = new Set(examples.map(e => e.example)), byExample = new Map()
+  for (const d of data[suite]) {
+    assert.match(d.clause, /^C2-[A-Z]-\d{3}$/, `${d.id}: a declared difference cites its clause`)
+    assert.ok(d.reason?.length > 0 && d.examples.length > 0, `${d.id}: a declared difference says why and where`)
+    for (const { example, html } of d.examples) {
+      assert.equal(typeof html, 'string', `${d.id}: no 0.2 render of ${example}`)
+      assert.ok(known.has(example), `${d.id}: no example ${example}`)
+      assert.ok(!byExample.has(example), `${example} is declared twice`)
+      byExample.set(example, { id: d.id, clause: d.clause, reason: d.reason, html })
+    }
+  }
+  return byExample
+}
+
+const counts = () => ({ match: 0, mismatch: 0, declared: 0, notComparable: 0, failed: 0 })
 const countKey = status => status === 'not-comparable' ? 'notComparable' : status
 
 // carve-js imports each example and every engine renders that Carve source (`results`). Each engine also imports and
 // renders the example itself (`native`). Every render is compared with the suite's HTML.
-export function runHtmlSuite02({ kind, examples, from, sourceKey, expectedGenerated = false, engines = measuredEngines02, call = measurementCalls }) {
+export function runHtmlSuite02({ kind, examples, from, sourceKey, expectedGenerated = false, declared = new Map(), engines = measuredEngines02, call = measurementCalls }) {
+  const stale = []
+  const statusOf = (e, html) => {
+    const { status } = compareHtml02(e.html, html, { expectedGenerated })
+    return status === 'mismatch' && declared.has(e.example) && sameHtml(declared.get(e.example).html, html) ? 'declared' : status
+  }
   const imports = call('javascript', examples.map(e => ({ call: 'import', from, source: e[sourceKey] })))
   const imported = imports.map((r, i) => r.ok ? i : -1).filter(i => i >= 0)
   const renders = Object.fromEntries(engines.map(engine => {
-    const answers = call(engine, imported.map(i => ({ call: 'renderSource', source: imports[i].ok.source })))
+    const answers = call(engine, imported.map(i => ({ call: 'renderSource', source: imports[i].ok.source, options: suiteRender })))
     const byExample = new Map(imported.map((i, k) => [i, answers[k]]))
     return [engine, byExample]
   }))
@@ -118,7 +158,7 @@ export function runHtmlSuite02({ kind, examples, from, sourceKey, expectedGenera
   const nativeRenders = Object.fromEntries(engines.map(engine => {
     if (engine === 'javascript') return [engine, renders.javascript]
     const done = nativeImports[engine].map((r, i) => r.ok ? i : -1).filter(i => i >= 0)
-    const answers = call(engine, done.map(i => ({ call: 'renderSource', source: nativeImports[engine][i].ok.source })))
+    const answers = call(engine, done.map(i => ({ call: 'renderSource', source: nativeImports[engine][i].ok.source, options: suiteRender })))
     return [engine, new Map(done.map((i, k) => [i, answers[k]]))]
   }))
   // An engine that refuses an import format is counted once per message, not listed per example.
@@ -137,7 +177,7 @@ export function runHtmlSuite02({ kind, examples, from, sourceKey, expectedGenera
     section.examples++
     for (const engine of engines) {
       const rendered = imp.error ? { error: imp.error } : renders[engine].get(i)
-      const result = rendered.error ? { status: 'failed', error: rendered.error } : { status: compareHtml02(e.html, rendered.ok, { expectedGenerated }).status, html: rendered.ok }
+      const result = rendered.error ? { status: 'failed', error: rendered.error } : { status: statusOf(e, rendered.ok), html: rendered.ok }
       row.results[engine] = result
       totals[engine][countKey(result.status)]++
       section.results[engine][countKey(result.status)]++
@@ -147,11 +187,13 @@ export function runHtmlSuite02({ kind, examples, from, sourceKey, expectedGenera
         ;(refused[engine] ??= {})[own.error] = (refused[engine][own.error] ?? 0) + 1
       } else {
         const html = nativeRenders[engine].get(i)
-        row.native = { ...row.native, [engine]: html.error ? { status: 'failed', carve: own.ok.source, error: html.error } : { status: compareHtml02(e.html, html.ok, { expectedGenerated }).status, carve: own.ok.source, diagnostics: own.ok.diagnostics, html: html.ok } }
+        row.native = { ...row.native, [engine]: html.error ? { status: 'failed', carve: own.ok.source, error: html.error } : { status: statusOf(e, html.ok), carve: own.ok.source, diagnostics: own.ok.diagnostics, html: html.ok } }
       }
       nativeTotals[engine][countKey(row.native[engine].status)]++
     }
     const js = row.results.javascript
+    if (declared.has(e.example)) row.declared = { id: declared.get(e.example).id, clause: declared.get(e.example).clause }
+    if (js && js.status !== 'declared' && declared.has(e.example)) stale.push(e.example)
     if (js && ['match', 'mismatch'].includes(js.status)) { row.honesty = honesty02(js.status === 'match', row.reportClass); honesty[row.honesty]++ }
     const others = engines.filter(engine => engine !== 'javascript')
     const differs = engine => row.results[engine].html === undefined || !sameHtml(js.html, row.results[engine].html)
@@ -166,17 +208,17 @@ export function runHtmlSuite02({ kind, examples, from, sourceKey, expectedGenera
     }
     rows.push(row)
   })
-  return { kind, importer: { engine: 'javascript', from }, engines, totals, nativeTotals, refused, honesty, sections: [...sections.values()], disagreements, rows }
+  return { kind, importer: { engine: 'javascript', from }, engines, totals, nativeTotals, refused, honesty, declarations: [...declared].map(([example, { id, clause, reason }]) => ({ example, id, clause, reason })), stale, sections: [...sections.values()], disagreements, rows }
 }
 
 export function runCommonmark02(options = {}) {
   const examples = validateSpec()
-  return { spec: { version: '0.31.2', examples: examples.length }, ...runHtmlSuite02({ kind: 'commonmark-spec', examples, from: 'markdown', sourceKey: 'markdown', ...options }) }
+  return { spec: { version: '0.31.2', examples: examples.length }, ...runHtmlSuite02({ kind: 'commonmark-spec', examples, from: 'markdown', sourceKey: 'markdown', declared: declarations02('commonmark', examples), ...options }) }
 }
 
 export function runDjot02(options = {}) {
   const { examples, excluded } = validateDjotTests()
-  return { suite: { name: 'djot.js', examples: examples.length, excluded }, ...runHtmlSuite02({ kind: 'djot-tests', examples, from: 'djot', sourceKey: 'source', expectedGenerated: true, ...options }) }
+  return { suite: { name: 'djot.js', examples: examples.length, excluded }, ...runHtmlSuite02({ kind: 'djot-tests', examples, from: 'djot', sourceKey: 'source', expectedGenerated: true, declared: declarations02('djot', examples), ...options }) }
 }
 
 const schema02 = new Ajv2020({ strict: false }).compile(JSON.parse(readFileSync(new URL('../../resources/ast-schema-0.2.json', import.meta.url))))
@@ -325,7 +367,7 @@ export function runRoundtrip02({ engines = measuredEngines02, call = measurement
   const disagreements = Object.values(returned).filter(r => new Set(Object.values(r.outputs).filter(o => typeof o === 'string')).size > 1)
   const refused = {}
   for (const row of rows) if (row.error) (refused[row.chain] ??= {})[row.error] = (refused[row.chain][row.error] ?? 0) + 1
-  return { kind: 'roundtrip', chains, scope: 'Meaning compares the 0.2 semantic projection of the original and the returned Carve source, both read by carve-js next2; list spacing, code group labels and reference spelling stay out of it. Spelling compares, per variant case, the spellings of its distinction. A variant whose source no longer holds its spelling in 0.2 is listed as not applicable.', summary, refused, disagreements, rows }
+  return { kind: 'roundtrip', chains, scope: 'Meaning compares the 0.2 semantic projection of the original and the returned Carve source, both read by carve-js; list spacing, code group labels and reference spelling stay out of it. Spelling compares, per variant case, the spellings of its distinction. A variant whose source no longer holds its spelling in 0.2 is listed as not applicable.', summary, refused, disagreements, rows }
 }
 
 export function runMeasurements02(selected = measurements02, options = {}) {
