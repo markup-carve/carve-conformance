@@ -312,12 +312,17 @@ export async function runCompat({ tools = toolNames, cases = cases02() } = {}) {
   return rows
 }
 
+const sha256 = path => createHash('sha256').update(readFileSync(new URL(path, import.meta.url))).digest('hex')
+
 export function reportHeader(rows, selected) {
   return {
     schemaVersion: 1,
+    generatedAt: new Date().toISOString(),
     astVersion: AST_VERSION,
+    engineConfigSha256: sha256('../../resources/engines.json'),
+    casesSha256: sha256('../../tests/external-compat/cases-0.2.json'),
     engine: engineMetadata(),
-    schema: { ...JSON.parse(readFileSync(new URL('../../resources/provenance-0.2.json', import.meta.url))), sha256: createHash('sha256').update(readFileSync(schemaUrl)).digest('hex') },
+    schema: { ...JSON.parse(readFileSync(new URL('../../resources/provenance-0.2.json', import.meta.url))), sha256: sha256('../../resources/ast-schema-0.2.json') },
     selected,
     passed: rows.filter(r => r.status === 'passed').length,
     declared: rows.filter(r => r.status === 'declared').length,

@@ -190,7 +190,9 @@ npm run compat:0.2 -- --report=reports/compat-0.2.json
 npm run compat:0.2 -- --engines=javascript
 ```
 
-The 0.1 lane and the website keep using the released engines until Carve
+The website shows this report on its
+[Carve 0.2 page](https://markup-carve.github.io/carve-conformance/compat/0.2.html).
+The 0.1 lane and the main report keep using the released engines until Carve
 0.2.0 ships.
 
 ## CommonMark spec examples

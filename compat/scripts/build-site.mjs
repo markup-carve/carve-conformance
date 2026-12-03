@@ -5,6 +5,7 @@ import { validateHtmlSuite } from './compat/validate-html-suite.mjs'
 import { validateDjotTests, loadDjotDeclarations, djotCommit, djotSha256 } from './compat/djot-tests.mjs'
 import { validateDeclarations } from './compat/commonmark-spec.mjs'
 import { validateSourceAgreement } from './compat/source-agreement.mjs'
+import { summary02, validateReport02 } from './compat/site-0.2.mjs'
 let reportPath = 'reports/latest.json', commonmarkPath = 'reports/commonmark.json', djotPath = 'reports/djot.json', roundtripPath = 'reports/roundtrip.json', positional = false
 for (const arg of process.argv.slice(2)) {
   if (arg.startsWith('--commonmark=') && arg.slice('--commonmark='.length)) commonmarkPath = arg.slice('--commonmark='.length)
@@ -59,6 +60,9 @@ if (existsSync(roundtripPath)) {
   const module = await import('./compat/roundtrip.mjs')
   roundtrip = module.validateRoundtripReport(JSON.parse(readFileSync(roundtripPath))); rowSource = module.rowSource
 }
+const path02 = 'reports/compat-0.2.json'
+const report02 = existsSync(path02) ? JSON.parse(readFileSync(path02)) : null
+if (report02) validateReport02(report02)
 const tools = JSON.parse(readFileSync('site/tools.json'))
 assert.ok([...report.selected, ...report.notMeasured].every(t => tools.some(tool => tool.id === t)))
 mkdirSync('dist', { recursive: true })
@@ -99,11 +103,19 @@ else rmSync('dist/djot.json', { force:true })
 writeFileSync('dist/manifest.json', JSON.stringify({ generatedAt: report.generatedAt, runUrl: process.env.GITHUB_RUN_ID ? `https://github.com/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}` : null, tools }, null, 2) + '\n')
 if(sourceAgreement) writeFileSync('dist/source-agreement.json',JSON.stringify(sourceAgreement))
 else rmSync('dist/source-agreement.json',{force:true})
+const files02 = { 'compat-0.2.json': path02, 'ast-schema-0.2.json': 'resources/ast-schema-0.2.json', 'cases-0.2.json': 'tests/external-compat/cases-0.2.json' }
+if (report02) writeFileSync('dist/0.2-summary.json', JSON.stringify(summary02(report02)))
+else rmSync('dist/0.2-summary.json', { force: true })
+for (const [file, source] of Object.entries(files02)) {
+  if (report02) cpSync(source, `dist/${file}`)
+  else rmSync(`dist/${file}`, { force: true })
+}
 cpSync('resources/engines.json','dist/engines.json')
 cpSync('resources/ast-schema.json', 'dist/ast-schema.json')
 cpSync('tests/external-compat/cases.json', 'dist/cases.json')
 cpSync('tests/external-compat/losses.json', 'dist/losses.json')
 console.log(`Built site from ${report.rows.length} measured cases (${report.failed} failures).`)
+console.log(report02 ? `Included the Carve 0.2 report (${report02.rows.length} comparisons).` : `Carve 0.2 report absent at ${path02}; built without it.`)
 console.log(commonmark ? `Included CommonMark report from ${commonmarkPath} (${commonmark.rows.length} examples across engines).` : `CommonMark report absent at ${commonmarkPath}; built without it.`)
 console.log(djot ? `Included Djot report from ${djotPath} (${djot.rows.length} examples across engines).` : `Djot report absent at ${djotPath}; built without it.`)
 console.log(roundtrip ? `Included roundtrip report from ${roundtripPath} (${roundtrip.chains.length} chains, ${roundtrip.rows.length} rows).` : `Roundtrip report absent at ${roundtripPath}; built without it.`)

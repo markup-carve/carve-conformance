@@ -20,7 +20,8 @@ if (engines.length) {
   const compared = compareEngines(rows, { engines })
   for (const engine of engines) {
     const result = compared.engines[engine]
-    Object.assign(result, { metadata: metadata[engine] })
+    const { root, binary, ...published } = metadata[engine]
+    Object.assign(result, { metadata: published })
     for (const d of result.differences) console.log(`differs  ${engine}/${d.call}: ${d.cases.join(', ')}`)
     console.log(`${metadata[engine].name} against carve-js: ${result.agrees} agree, ${result.differs} differ (${compared.requests} calls)`)
   }
