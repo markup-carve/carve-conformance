@@ -287,7 +287,7 @@ export async function runLosses({ tools = toolNames, cases = losses02() } = {}) 
     if (!tools.includes(tool)) continue
     const retired = spellings.losses?.[fixture.id]?.retired
     try { rows.push(retired ? await checkRetiredLoss(tool, fixture, retired) : fixture.direction === 'export' ? await checkExportLoss(tool, fixture) : await checkImportLoss(tool, fixture)) }
-    catch (error) { rows.push({ tool, case: fixture.id, kind: 'loss', status: 'failed', error: error.message.split('\n')[0], checks: error.compatibilityEvidence?.checks ?? [], evidence: error.compatibilityEvidence?.evidence }) }
+    catch (error) { rows.push({ tool, case: fixture.id, kind: retired ? 'retired-loss' : 'loss', status: 'failed', error: error.message.split('\n')[0], checks: error.compatibilityEvidence?.checks ?? [], evidence: error.compatibilityEvidence?.evidence }) }
   }
   return rows
 }

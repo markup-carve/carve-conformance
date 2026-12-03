@@ -59,7 +59,7 @@ function fill(data) {
     $('#pins').append(node('dt', label), dd)
   }
 
-  table('#readers-table', 'Comparisons per foreign reader', ['Reader', 'Cases passed', 'Declared', 'Failed', 'Losses reported', 'Losses failed', 'Kept since 0.1'], data.tools.map(t => [toolNames[t.tool] ?? t.tool, t.supported.passed ?? 0, t.supported.declared ?? 0, t.supported.failed ?? 0, t.losses.passed ?? 0, t.losses.failed ?? 0, t.retired.passed ?? 0]))
+  table('#readers-table', 'Comparisons per foreign reader', ['Reader', 'Cases passed', 'Declared', 'Failed', 'Losses reported', 'Losses failed', 'Kept since 0.1'], data.tools.map(t => [toolNames[t.tool] ?? t.tool, t.supported.passed ?? 0, t.supported.declared ?? 0, t.supported.failed ?? 0, t.losses.passed ?? 0, t.losses.failed ?? 0, `${t.retired.passed ?? 0}/${(t.retired.passed ?? 0) + (t.retired.failed ?? 0)}`]))
   const declaredRows = data.notable.filter(r => r.status === 'declared')
   if (declaredRows.length) list('#notable', 'Declared differences', [declared(declaredRows.map(r => ({ ...r, ...r.declared })), r => `${toolNames[r.tool]}: ${r.case}`)])
   list('#notable', 'Failed comparisons', data.notable.filter(r => r.status === 'failed').map(r => node('p', r.error, 'status-bad')))
