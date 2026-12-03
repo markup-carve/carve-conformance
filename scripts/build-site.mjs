@@ -20,16 +20,16 @@ cpSync(path('compat/dist'), path('_site/compat'), { recursive: true })
 writeFileSync(path('_site/.nojekyll'), '')
 
 // The shared bar goes on top of each lane's own page; lane.css aligns both lanes to one frame.
-const lanes = ['proofs', 'compat']
+const pages = [['proofs', 'index.html'], ['compat', 'index.html'], ['compat', '0.2.html']]
 const bar = current => `<div class="cc-bar" role="navigation" aria-label="Carve conformance">` +
   `<a class="cc-home" href="../">carve <span>conformance</span></a>` +
   `<a href="../proofs/"${current === 'proofs' ? ' aria-current="page"' : ''}>Proofs</a>` +
   `<a href="../compat/"${current === 'compat' ? ' aria-current="page"' : ''}>Compatibility</a>` +
   `<a class="cc-repo" href="https://github.com/markup-carve/carve-conformance">GitHub</a></div>`
-for (const lane of lanes) {
-  const file = path(`_site/${lane}/index.html`)
+for (const [lane, page] of pages) {
+  const file = path(`_site/${lane}/${page}`)
   let html = readFileSync(file, 'utf8')
-  if (!/<body[^>]*>/.test(html)) throw new Error(`${lane}/index.html has no <body>`)
+  if (!/<body[^>]*>/.test(html)) throw new Error(`${lane}/${page} has no <body>`)
   html = html.replace('</head>', '<link rel="stylesheet" href="../shared/lane.css"></head>')
   html = html.replace(/<body([^>]*)>/, (m, attrs) => `<body${attrs} data-cc-lane="${lane}">${bar(lane)}`)
   writeFileSync(file, html)

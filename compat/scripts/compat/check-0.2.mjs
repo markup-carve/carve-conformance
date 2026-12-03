@@ -287,7 +287,7 @@ export async function runLosses({ tools = toolNames, cases = losses02() } = {}) 
     if (!tools.includes(tool)) continue
     const retired = spellings.losses?.[fixture.id]?.retired
     try { rows.push(retired ? await checkRetiredLoss(tool, fixture, retired) : fixture.direction === 'export' ? await checkExportLoss(tool, fixture) : await checkImportLoss(tool, fixture)) }
-    catch (error) { rows.push({ tool, case: fixture.id, kind: 'loss', status: 'failed', error: error.message.split('\n')[0], checks: error.compatibilityEvidence?.checks ?? [], evidence: error.compatibilityEvidence?.evidence }) }
+    catch (error) { rows.push({ tool, case: fixture.id, kind: retired ? 'retired-loss' : 'loss', status: 'failed', error: error.message.split('\n')[0], checks: error.compatibilityEvidence?.checks ?? [], evidence: error.compatibilityEvidence?.evidence }) }
   }
   return rows
 }
@@ -312,12 +312,19 @@ export async function runCompat({ tools = toolNames, cases = cases02() } = {}) {
   return rows
 }
 
+const sha256 = path => createHash('sha256').update(readFileSync(new URL(path, import.meta.url))).digest('hex')
+
+export const fixtureFiles02 = ['external-compat/cases.json', 'external-compat/losses.json', 'external-compat/cases-0.2.json', 'declared-0.2.json']
+
 export function reportHeader(rows, selected) {
   return {
     schemaVersion: 1,
+    generatedAt: new Date().toISOString(),
     astVersion: AST_VERSION,
+    engineConfigSha256: sha256('../../resources/engines.json'),
+    fixtureHashes: Object.fromEntries(fixtureFiles02.map(file => [file, sha256(`../../tests/${file}`)])),
     engine: engineMetadata(),
-    schema: { ...JSON.parse(readFileSync(new URL('../../resources/provenance-0.2.json', import.meta.url))), sha256: createHash('sha256').update(readFileSync(schemaUrl)).digest('hex') },
+    schema: { ...JSON.parse(readFileSync(new URL('../../resources/provenance-0.2.json', import.meta.url))), sha256: sha256('../../resources/ast-schema-0.2.json') },
     selected,
     passed: rows.filter(r => r.status === 'passed').length,
     declared: rows.filter(r => r.status === 'declared').length,

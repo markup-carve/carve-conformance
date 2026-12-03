@@ -31,8 +31,8 @@ test('specimen steps through cases and settles every reader', async ({ page }) =
   await expect(page.locator('#case-id')).toHaveText(first)
 })
 
-for (const [path, name] of [['/proofs/', 'Proofs'], ['/compat/', 'Compatibility']]) {
-  test(`${name} lane carries the shared bar`, async ({ page }) => {
+for (const [path, name] of [['/proofs/', 'Proofs'], ['/compat/', 'Compatibility'], ['/compat/0.2.html', 'Compatibility']]) {
+  test(`${path} carries the shared bar for ${name}`, async ({ page }) => {
     await page.goto(path)
     const bar = page.getByRole('navigation', { name: 'Carve conformance' })
     await expect(bar.locator('[aria-current="page"]')).toHaveText(name)

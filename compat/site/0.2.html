@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Carve 0.2 measured across nine external parser targets and three Carve engines, with every difference and the clause behind each declared one.">
+<meta name="theme-color" content="#25283d"><title>Carve 0.2 compatibility</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"><script src="0.2.js" type="module"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><a class="brand" href="./"><img src="icon.svg" alt="" width="32" height="32">carve<span>/ compat 0.2</span></a><nav aria-label="Main"><a href="./">Carve 0.1 report</a><a href="#readers">Readers</a><a href="#engines">Engines</a><a href="#imports">Imports</a><a href="#suites">Suites</a><a href="#roundtrip">Roundtrip</a></nav></header>
+<main id="main" class="report-02">
+<section class="run-strip" aria-label="Latest measured run"><div><h1>Carve 0.2 compatibility</h1><p id="status" role="status">Loading measured results…</p></div><div><span class="label">Measured at</span><time id="measured-at">Loading…</time></div><dl id="pins"></dl></section>
+<div id="load-error" role="alert" hidden></div>
+<div id="results" hidden>
+<section id="readers" class="section"><div class="section-heading"><h2>Foreign readers</h2><p>Each case goes from a foreign reader's tree to a Carve 0.2 tree, to Carve source and HTML, and back to the foreign format.</p></div><div class="table-scroll"><table id="readers-table"></table></div><div id="notable"></div></section>
+<section id="engines" class="section"><div class="section-heading"><h2>Engines on the same trees</h2><p>carve-php and carve-rs compared with carve-js on every reference tree and source of the cases.</p></div><div class="table-scroll"><table id="engines-table"></table></div><div id="engine-differences"></div></section>
+<section id="imports" class="section"><div class="section-heading"><h2>Import reports</h2><p>Each engine imports the foreign sources itself. A silent loss is a change nobody reported, a false loss a report about structure that was kept.</p></div><div class="table-scroll"><table id="imports-table"></table></div><div id="import-findings"></div></section>
+<section id="suites" class="section"><div class="section-heading"><h2>CommonMark and djot.js examples</h2><p>Each engine imports an example and renders it. Declared examples differ from the suite because a Carve 0.2 clause says so.</p></div><div class="table-scroll"><table id="suites-table"></table></div><div id="suite-findings"></div></section>
+<section id="roundtrip" class="section"><div class="section-heading"><h2>Roundtrips</h2><p id="source-agreement"></p></div><div class="table-scroll"><table id="roundtrip-table-02"></table></div></section>
+<section class="section"><p class="download-links"><a href="compat-0.2.json" download>Full Carve 0.2 report</a><a href="ast-schema-0.2.json" download>AST schema</a><a href="cases-0.2.json" download>Carve 0.2 fixtures</a></p></section>
+</div>
+</main>
+<footer><a class="brand" href="https://github.com/markup-carve/carve-conformance">carve / compat</a><a href="https://github.com/markup-carve/carve-conformance/blob/main/compat/README.md#carve-02-reference-trees">Methodology</a></footer>
+<noscript><p class="noscript">Enable JavaScript for this page, or <a href="compat-0.2.json">download the full report</a>.</p></noscript>
+</body></html>
