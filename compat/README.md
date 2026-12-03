@@ -165,7 +165,8 @@ The lane also runs the four measurements of the 0.1 lane below on 0.2
   provisioner installs those two at the constraints of carve-php's
   `require-dev` and leaves the other dev packages out. The renders allow raw HTML, and
   destinations are compared as URLs. `tests/declared-0.2.json` lists the examples
-  whose difference a 0.2 clause decides; they are counted as `declared`, and one
+  whose difference a 0.2 clause decides, with their 0.2 render. Exactly that render
+  is counted as `declared`, and one
   that stops reproducing fails the run.
 - **Source agreement.** The generated sources of the 0.1 lane are parsed and
   rendered by each engine. Trees are checked against the 0.2 schema, and their

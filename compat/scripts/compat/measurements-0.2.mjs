@@ -98,7 +98,7 @@ const suiteRender = { rawHtml: true }
 export function compareHtml02(expectedHtml, carveHtml, { expectedGenerated = false } = {}) {
   const expectedContext = context('commonmark-spec')
   const expected = compared(semantics(fromHast(parseHtml(layout(expectedHtml)), expectedContext, expectedGenerated ? { generated: true, renderer: 'djot', keepDivs: true } : {})))
-  const actual = compared(semantics(fromHast(parseHtml(layout(carveHtml)), context('carve'), { generated: true, renderer: 'carve', normalizeListDelimiter: true, ...(expectedGenerated ? { keepDivs: true } : {}) })))
+  const actual = compared(semantics(fromHast(parseHtml(layout(carveHtml)), context('carve'), { generated: true, renderer: 'carve', normalizeListDelimiter: true, ...(expectedHtml.includes('role="math"') ? { authoredKeyValues: new Set(['role=math']) } : {}), ...(expectedGenerated ? { keepDivs: true } : {}) })))
   return { status: expectedContext.diagnostics.some(loss) ? 'not-comparable' : isDeepStrictEqual(expected, actual) ? 'match' : 'mismatch', expected, actual }
 }
 
@@ -106,7 +106,8 @@ export function compareHtml02(expectedHtml, carveHtml, { expectedGenerated = fal
 export const engineView = html => renderedWhitespace(semantics(fromHast(parseHtml(layout(html)), context('carve'))))
 export const sameHtml = (a, b) => isDeepStrictEqual(engineView(a), engineView(b))
 
-// Differences from a suite's HTML that a 0.2 clause decides. One that stops reproducing is listed as stale.
+// Differences from a suite's HTML that a 0.2 clause decides, each with the 0.2 render. Any other render of the example
+// is a mismatch, and one that matches the suite is listed as stale.
 export const declared02 = JSON.parse(readFileSync(new URL('../../tests/declared-0.2.json', import.meta.url)))
 export function declarations02(suite, examples, data = declared02) {
   assert.equal(data.schemaVersion, 1)
@@ -114,10 +115,11 @@ export function declarations02(suite, examples, data = declared02) {
   for (const d of data[suite]) {
     assert.match(d.clause, /^C2-[A-Z]-\d{3}$/, `${d.id}: a declared difference cites its clause`)
     assert.ok(d.reason?.length > 0 && d.examples.length > 0, `${d.id}: a declared difference says why and where`)
-    for (const example of d.examples) {
+    for (const { example, html } of d.examples) {
+      assert.equal(typeof html, 'string', `${d.id}: no 0.2 render of ${example}`)
       assert.ok(known.has(example), `${d.id}: no example ${example}`)
       assert.ok(!byExample.has(example), `${example} is declared twice`)
-      byExample.set(example, d)
+      byExample.set(example, { id: d.id, clause: d.clause, reason: d.reason, html })
     }
   }
   return byExample
@@ -132,7 +134,7 @@ export function runHtmlSuite02({ kind, examples, from, sourceKey, expectedGenera
   const stale = []
   const statusOf = (e, html) => {
     const { status } = compareHtml02(e.html, html, { expectedGenerated })
-    return status === 'mismatch' && declared.has(e.example) ? 'declared' : status
+    return status === 'mismatch' && declared.has(e.example) && sameHtml(declared.get(e.example).html, html) ? 'declared' : status
   }
   const imports = call('javascript', examples.map(e => ({ call: 'import', from, source: e[sourceKey] })))
   const imported = imports.map((r, i) => r.ok ? i : -1).filter(i => i >= 0)
@@ -195,7 +197,7 @@ export function runHtmlSuite02({ kind, examples, from, sourceKey, expectedGenera
     }
     rows.push(row)
   })
-  return { kind, importer: { engine: 'javascript', from }, engines, totals, nativeTotals, refused, honesty, declarations: [...new Set(declared.values())], stale, sections: [...sections.values()], disagreements, rows }
+  return { kind, importer: { engine: 'javascript', from }, engines, totals, nativeTotals, refused, honesty, declarations: [...declared].map(([example, { id, clause, reason }]) => ({ example, id, clause, reason })), stale, sections: [...sections.values()], disagreements, rows }
 }
 
 export function runCommonmark02(options = {}) {

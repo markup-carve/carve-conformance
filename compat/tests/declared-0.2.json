@@ -1,19 +1,195 @@
 {
   "schemaVersion": 1,
   "commonmark": [
-    { "id": "one-item-loose-list", "clause": "C2-B-062", "reason": "A list with one item is tight, and no Carve source spells it loose.", "examples": [5, 109, 254, 264, 270, 271, 286, 287, 288, 290] },
-    { "id": "later-paragraph-of-tight-item", "clause": "C2-H-034", "reason": "Only the first paragraph of a tight item is written without <p>.", "examples": [300] },
-    { "id": "code-language-characters", "clause": "C2-B-225", "reason": "A language word holds no such character; the importer reports the field.", "examples": [34, 144] },
-    { "id": "empty-heading", "clause": "C2-M-069", "reason": "A heading needs content.", "examples": [79] },
-    { "id": "title-line-break", "clause": "C2-I-069", "reason": "A link title stands on one line; the importer reports the field.", "examples": [196] },
-    { "id": "code-span-edge-space", "clause": "C2-I-016", "reason": "A space next to a backtick at the edge of a code span is not kept; the importer reports the field.", "examples": [331] },
-    { "id": "destination-as-written", "clause": "C2-A-112", "reason": "A destination holds the authored characters; the reference HTML percent-encodes a backslash and brackets.", "examples": [202, 538] },
-    { "id": "raw-line-end-spaces", "clause": "C2-I-002", "reason": "Spaces at the end of a content line are dropped, also in raw HTML; the importer reports them.", "examples": [642] }
+    {
+      "id": "one-item-loose-list",
+      "clause": "C2-B-062",
+      "reason": "A list with one item is tight, and no Carve source spells it loose.",
+      "examples": [
+        {
+          "example": 5,
+          "html": "<ul>\n  <li>foo\n    <pre><code>  bar\n</code></pre>\n  </li>\n</ul>"
+        },
+        {
+          "example": 109,
+          "html": "<ol>\n  <li>foo\n    <ul>\n      <li>bar</li>\n    </ul>\n  </li>\n</ol>"
+        },
+        {
+          "example": 254,
+          "html": "<ol>\n  <li>A paragraph\nwith two lines.\n    <pre><code>indented code\n</code></pre>\n    <blockquote><p>A block quote.</p></blockquote>\n  </li>\n</ol>"
+        },
+        {
+          "example": 264,
+          "html": "<ul>\n  <li>Foo\n    <pre><code>bar\n\n\nbaz\n</code></pre>\n  </li>\n</ul>"
+        },
+        {
+          "example": 270,
+          "html": "<ul>\n  <li>foo\n    <pre><code>bar\n</code></pre>\n  </li>\n</ul>"
+        },
+        {
+          "example": 271,
+          "html": "<ol start=\"10\">\n  <li>foo\n    <pre><code>bar\n</code></pre>\n  </li>\n</ol>"
+        },
+        {
+          "example": 286,
+          "html": "<ol>\n  <li>A paragraph\nwith two lines.\n    <pre><code>indented code\n</code></pre>\n    <blockquote><p>A block quote.</p></blockquote>\n  </li>\n</ol>"
+        },
+        {
+          "example": 287,
+          "html": "<ol>\n  <li>A paragraph\nwith two lines.\n    <pre><code>indented code\n</code></pre>\n    <blockquote><p>A block quote.</p></blockquote>\n  </li>\n</ol>"
+        },
+        {
+          "example": 288,
+          "html": "<ol>\n  <li>A paragraph\nwith two lines.\n    <pre><code>indented code\n</code></pre>\n    <blockquote><p>A block quote.</p></blockquote>\n  </li>\n</ol>"
+        },
+        {
+          "example": 290,
+          "html": "<ol>\n  <li>A paragraph\nwith two lines.\n    <pre><code>indented code\n</code></pre>\n    <blockquote><p>A block quote.</p></blockquote>\n  </li>\n</ol>"
+        }
+      ]
+    },
+    {
+      "id": "later-paragraph-of-tight-item",
+      "clause": "C2-H-034",
+      "reason": "Only the first paragraph of a tight item is written without <p>.",
+      "examples": [
+        {
+          "example": 300,
+          "html": "<ul>\n  <li>\n    <h1 id=\"Foo\">Foo</h1>\n  </li>\n  <li>\n    <h2 id=\"Bar\">Bar</h2>\n    <p>baz</p>\n  </li>\n</ul>"
+        }
+      ]
+    },
+    {
+      "id": "code-language-characters",
+      "clause": "C2-B-225",
+      "reason": "A language word holds no such character; the importer reports the field.",
+      "examples": [
+        {
+          "example": 34,
+          "html": "<pre><code>foo\n</code></pre>"
+        },
+        {
+          "example": 144,
+          "html": "<pre><code></code></pre>"
+        }
+      ]
+    },
+    {
+      "id": "empty-heading",
+      "clause": "C2-M-069",
+      "reason": "A heading needs content.",
+      "examples": [
+        {
+          "example": 79,
+          "html": ""
+        }
+      ]
+    },
+    {
+      "id": "title-line-break",
+      "clause": "C2-I-069",
+      "reason": "A link title stands on one line; the importer reports the field.",
+      "examples": [
+        {
+          "example": 196,
+          "html": "<p><a href=\"/url\" title=\" title line1 line2 \">foo</a></p>"
+        }
+      ]
+    },
+    {
+      "id": "code-span-edge-space",
+      "clause": "C2-I-016",
+      "reason": "A space next to a backtick at the edge of a code span is not kept; the importer reports the field.",
+      "examples": [
+        {
+          "example": 331,
+          "html": "<p><code>``</code></p>"
+        }
+      ]
+    },
+    {
+      "id": "destination-as-written",
+      "clause": "C2-A-112",
+      "reason": "A destination holds the authored characters; the reference HTML percent-encodes a backslash and brackets.",
+      "examples": [
+        {
+          "example": 202,
+          "html": "<p><a href=\"/url\\bar*baz\" title=\"foo&quot;bar\\baz\">foo</a></p>"
+        },
+        {
+          "example": 538,
+          "html": "<p>[foo<a href=\"https://example.com/?search=][ref]\">https://example.com/?search=][ref]</a></p>"
+        }
+      ]
+    },
+    {
+      "id": "raw-line-end-spaces",
+      "clause": "C2-I-002",
+      "reason": "Spaces at the end of a content line are dropped, also in raw HTML; the importer reports them.",
+      "examples": [
+        {
+          "example": 642,
+          "html": "<p><a href=\"foo\nbar\"></p>"
+        }
+      ]
+    }
   ],
   "djot": [
-    { "id": "empty-heading", "clause": "C2-M-069", "reason": "A heading needs content; the importer reports it.", "examples": ["headings.test:44"] },
-    { "id": "unresolved-reference", "clause": "C2-I-085", "reason": "An unresolved reference renders as its source text; djot.js writes a link without a destination. The importer reports it.", "examples": ["links_and_images.test:95", "links_and_images.test:104", "links_and_images.test:118"] },
-    { "id": "link-in-link", "clause": "C2-I-071", "reason": "A link holds no other link.", "examples": ["links_and_images.test:223"] },
-    { "id": "empty-code-span", "clause": "C2-W-116", "reason": "A code span without content has no spelling.", "examples": ["raw.test:21", "regression.test:36"] }
+    {
+      "id": "empty-heading",
+      "clause": "C2-M-069",
+      "reason": "A heading needs content; the importer reports it.",
+      "examples": [
+        {
+          "example": "headings.test:44",
+          "html": ""
+        }
+      ]
+    },
+    {
+      "id": "unresolved-reference",
+      "clause": "C2-I-085",
+      "reason": "An unresolved reference renders as its source text; djot.js writes a link without a destination. The importer reports it.",
+      "examples": [
+        {
+          "example": "links_and_images.test:95",
+          "html": "<p>[link][a and b]</p>"
+        },
+        {
+          "example": "links_and_images.test:104",
+          "html": "<p>[link][a and b]</p>\n<p>[a and\nb]: url</p>"
+        },
+        {
+          "example": "links_and_images.test:118",
+          "html": "<p>[Link][]</p>"
+        }
+      ]
+    },
+    {
+      "id": "link-in-link",
+      "clause": "C2-I-071",
+      "reason": "A link holds no other link.",
+      "examples": [
+        {
+          "example": "links_and_images.test:223",
+          "html": "<p><a href=\"baz\">foo</a></p>"
+        }
+      ]
+    },
+    {
+      "id": "empty-code-span",
+      "clause": "C2-W-116",
+      "reason": "A code span without content has no spelling.",
+      "examples": [
+        {
+          "example": "raw.test:21",
+          "html": "<p><code>&lt;b&gt;foo&lt;/b&gt;</code>{=html #id}</p>"
+        },
+        {
+          "example": "regression.test:36",
+          "html": "<p>{\n.`</p>"
+        }
+      ]
+    }
   ]
 }

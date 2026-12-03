@@ -89,18 +89,22 @@ test('the roundtrip lists 0.2 readings without the spelling and a chain that dif
 
 test('a declared difference is counted apart, and one that stops reproducing is stale', () => {
   const examples = [{ example: 1, section: 'S', markdown: 'A *b*\n', html: '<p>A <strong>b</strong></p>\n' }, { example: 2, section: 'S', markdown: 'C\n', html: '<p>C</p>\n' }]
-  const declaration = { id: 'd', clause: 'C2-B-062', reason: 'test', examples: [1, 2] }
-  const result = runHtmlSuite02({ kind: 'k', examples, from: 'markdown', sourceKey: 'markdown', engines: ['javascript'], declared: new Map([[1, declaration], [2, declaration]]) })
+  const declaration = { id: 'd', clause: 'C2-B-062', reason: 'test', examples: [{ example: 1, html: '<p>A <em>b</em></p>' }, { example: 2, html: '<p>C</p>' }] }
+  const run = declared => runHtmlSuite02({ kind: 'k', examples, from: 'markdown', sourceKey: 'markdown', engines: ['javascript'], declared: declarations02('k', examples, { schemaVersion: 1, k: [declared] }) })
+  const result = run(declaration)
   assert.deepEqual(result.rows.map(r => r.results.javascript.status), ['declared', 'match'])
-  assert.deepEqual([result.stale, result.declarations.map(d => d.id), result.totals.javascript.declared], [[2], ['d'], 1])
+  assert.deepEqual([result.stale, result.declarations.map(d => d.example), result.totals.javascript.declared], [[2], [1, 2], 1])
+  // A render that is neither the suite's nor the declared one is a regression.
+  assert.equal(run({ ...declaration, examples: [{ example: 1, html: '<p>A b</p>' }] }).rows[0].results.javascript.status, 'mismatch')
   assert.deepEqual(result.honesty, { ok: 1, reported: 0, 'silent-loss': 0, 'false-loss': 0 })
-  assert.throws(() => declarations02('commonmark', [{ example: 1 }], { schemaVersion: 1, commonmark: [{ ...declaration, examples: [9] }] }), /no example 9/)
-  assert.throws(() => declarations02('commonmark', [{ example: 1 }], { schemaVersion: 1, commonmark: [{ ...declaration, examples: [1], clause: 'P0-003' }] }), /cites its clause/)
+  assert.throws(() => declarations02('commonmark', [{ example: 1 }], { schemaVersion: 1, commonmark: [{ ...declaration, examples: [{ example: 9, html: '' }] }] }), /no example 9/)
+  assert.throws(() => declarations02('commonmark', [{ example: 1 }], { schemaVersion: 1, commonmark: [{ ...declaration, examples: [{ example: 1, html: '' }], clause: 'P0-003' }] }), /cites its clause/)
 })
 
 test('a destination is compared as a URL, and raw HTML and the math role are no difference', () => {
   assert.equal(compareHtml02('<p><a href="/%C3%BC">a</a></p>', '<p><a href="/ü">a</a></p>').status, 'match')
   assert.equal(compareHtml02('<p><span class="math inline">\\(x\\)</span></p>', '<p><span class="math inline" role="math">\\(x\\)</span></p>').status, 'match')
+  assert.equal(compareHtml02('<p><span class="math" role="math">x</span></p>', '<p><span class="math" role="math">x</span></p>').status, 'match')
   const examples = [{ example: 1, section: 'S', markdown: '<u>\n*x*\n</u>\n', html: '<u>\n*x*\n</u>\n' }]
   assert.equal(runHtmlSuite02({ kind: 'k', examples, from: 'markdown', sourceKey: 'markdown', engines: ['javascript'] }).rows[0].results.javascript.status, 'match')
 })
