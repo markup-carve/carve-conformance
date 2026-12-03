@@ -1314,16 +1314,16 @@
       },
       "sourceDiagnostics": [
         {
-          "code": "structure-unspellable",
-          "path": "/children/0/children/1/children/1/children/1"
-        },
-        {
           "code": "field-unspellable",
           "path": "/children/0/children/0/attrs"
         },
         {
           "code": "field-unspellable",
           "path": "/children/0/children/1/attrs"
+        },
+        {
+          "code": "structure-unspellable",
+          "path": "/children/0/children/1/children/1/children/1"
         },
         {
           "code": "field-unspellable",
@@ -2737,10 +2737,6 @@
       },
       "sourceDiagnostics": [
         {
-          "code": "structure-unspellable",
-          "path": "/children/0/children/1/children/1/children/1"
-        },
-        {
           "code": "field-unspellable",
           "path": "/children/0/columns"
         },
@@ -2751,6 +2747,10 @@
         {
           "code": "field-unspellable",
           "path": "/children/0/children/1/attrs"
+        },
+        {
+          "code": "structure-unspellable",
+          "path": "/children/0/children/1/children/1/children/1"
         },
         {
           "code": "field-unspellable",
