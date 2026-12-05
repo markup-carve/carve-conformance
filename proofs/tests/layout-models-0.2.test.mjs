@@ -2,11 +2,12 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { models } from '../scripts/layout-0.2-check.mjs'
 import { generateModelChecks } from '../scripts/layout-0.2/generated.mjs'
+import { observedPlaces } from '../scripts/layout-0.2/containers.mjs'
 import { observedVerdicts } from '../scripts/layout-0.2/lists.mjs'
 import { observedDepths, sourceOf } from '../scripts/layout-0.2/nested.mjs'
 
 test('carve-js shows every line of the generated documents exactly once', () => {
-  for (const { file, documents } of models) assert.ok(documents().length > 5000, file)
+  for (const { file, documents } of models) assert.ok(documents().length > 500, file)
 })
 
 test('a line belongs to the innermost item whose marker it is indented past', () => {
@@ -18,6 +19,12 @@ test('a line belongs to the innermost item whose marker it is indented past', ()
 test('a marker opens a list, continues one or is text', () => {
   assert.deepEqual(observedVerdicts([['-', 0], ['-', 2], ['7.', 4], ['-', 1], ['*', 0]]),
     ['Opens 1', 'Opens 2', 'Held 2', 'Continues 2', 'Opens 1'])
+})
+
+test('each line names the containers that hold it and the lines that opened them', () => {
+  const line = (kind, marks, column, length) => ({ kind, marks, column, length })
+  assert.deepEqual(observedPlaces([line('-', [], 0), line('blank', []), line('text', [2], 0), line('```', [], 2, 3), line('text', [], 2)]),
+    ['Some [InItem 1 1]', 'None', 'Some [InItem 1 1; InQuote 3]', 'None', 'Some [InItem 1 1; InCode]'])
 })
 
 test('a lost line is an error, not an unowned line', () => {

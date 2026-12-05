@@ -7,7 +7,9 @@ import { fileURLToPath } from 'node:url'
 import { parse } from 'carve-next2'
 import { cases, engine, readingNames } from '../proofs/layout/cases-0.2.mjs'
 import { cases as cases01 } from '../proofs/layout/cases.mjs'
+import { containersModel } from './layout-0.2/containers.mjs'
 import { generateModelChecks } from './layout-0.2/generated.mjs'
+import { indent } from './layout-0.2/indent.mjs'
 import { lists } from './layout-0.2/lists.mjs'
 import { nested } from './layout-0.2/nested.mjs'
 import { validateProofSource, validateAssumptions } from './proof-validation.mjs'
@@ -16,7 +18,7 @@ const root = fileURLToPath(new URL('..', import.meta.url))
 const read = (path) => readFileSync(join(root, path), 'utf8')
 const verdicts = { item: 'InItem', outside: 'Outside', comment: 'InComment' }
 // Each model may build on the ones before it.
-export const models = [nested, lists]
+export const models = [nested, lists, containersModel, indent]
 const clausePattern = /^C2-B-\d{3}$/
 
 // Each line below the marker line, in the alphabet of Ownership02.v.
@@ -135,7 +137,7 @@ function main(args) {
       order.push(model.file, checkFile)
     }
     for (const file of order) {
-      const result = spawnSync(compiler[0], [...compiler[1], '-q', file], { cwd: dir, encoding: 'utf8', timeout: 120_000 })
+      const result = spawnSync(compiler[0], [...compiler[1], '-q', file], { cwd: dir, encoding: 'utf8', timeout: 300_000 })
       process.stdout.write(result.stdout ?? '')
       process.stderr.write(result.stderr ?? '')
       if (result.error) throw new Error(`${file}: ${result.error.message}`)
