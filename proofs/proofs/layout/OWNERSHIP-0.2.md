@@ -46,8 +46,33 @@ Ten theorems compile without assumptions:
 | `unclosed_comment_fence_takes_the_rest` | C2-B-111 |
 | `comment_fence_closes_unowning_item` | C2-B-014, C2-B-026 |
 
-Code fences, divs, captions, description lists, nested lists, quotes as
-containers and region markers are outside the model.
+Code fences, divs, captions, description lists, quotes as containers and region
+markers are outside the model. A comment body is too simple in it: an unclosed
+`%%%` inside an item ends with the item (C2-B-111), but
+`unclosed_comment_fence_takes_the_rest` gives it every later line.
+
+## Nested items
+
+`Nested02.v` replaces the single item by a chain of nested items and says which
+of them hold a line and which close. Its lines are text, blank, comment-only and
+interrupter. New list markers, quotes and fences are outside this model.
+
+| Theorem | Clause |
+|---|---|
+| `innermost_owner`, `open_items_are_the_owners`, `deeper_line_keeps_more_items` | C2-B-025, C2-B-026 |
+| `lazy_line_closes_nothing` | C2-B-012 |
+| `interrupter_as_without_paragraph` | C2-B-228 |
+| `step_closes_from_inside`, `closed_items_stay_closed`, `run_keeps_nesting` | C2-B-026 |
+| `comment_lines_unseen` | C2-B-137 |
+| `single_item_step`, `single_item_run` | On one item it is `Ownership02.v` |
+
+`open_items_are_the_owners` says that C2-B-025 and C2-B-026 agree: closing items
+from the inside leaves open exactly those whose marker the line is indented past.
+
+The runner writes every body of up to three lines (columns 0 to 5) below five
+chains of nested markers, 12,660 documents in all. carve-js reports how many
+items hold each line, and Rocq checks that the model gives the same numbers. A
+document that differs is named in the error.
 
 ## Traces
 

@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { parse } from 'carve-next2'
 import { cases, engine, readingNames } from '../proofs/layout/cases-0.2.mjs'
 import { cases as cases01 } from '../proofs/layout/cases.mjs'
+import { bodies, chains, generateNestedChecks } from './layout-nested-0.2.mjs'
 import { validateProofSource, validateAssumptions } from './proof-validation.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
@@ -100,6 +101,9 @@ function main(args) {
   const names = validateProofSource(source)
   const checks = generateChecks(source)
   const changed = compareEngine()
+  const nestedSource = read('proofs/layout/Nested02.v')
+  const nestedNames = validateProofSource(nestedSource)
+  const nestedChecks = generateNestedChecks(nestedNames)
   console.log(`Compared ${cases.length} ownership traces with carve-js ${engine.commit.slice(0, 7)}; ${changed.length} read differently from 0.1.`)
   if (args[0] === '--evidence-only') {
     console.log('Proofs NOT checked. Only reader comparisons were run.')
@@ -113,17 +117,19 @@ function main(args) {
   if (!compiler) throw new Error('Rocq/Coq compiler missing. Install Rocq or Coq; no proof verification took place.')
   const dir = mkdtempSync(join(tmpdir(), 'carve-layout-02-proof-'))
   try {
-    copyFileSync(join(root, 'proofs/layout/Ownership02.v'), join(dir, 'Ownership02.v'))
+    for (const file of ['Ownership02.v', 'Nested02.v']) copyFileSync(join(root, 'proofs/layout', file), join(dir, file))
     writeFileSync(join(dir, 'TraceChecks02.v'), checks)
-    for (const file of ['Ownership02.v', 'TraceChecks02.v']) {
+    writeFileSync(join(dir, 'NestedChecks02.v'), nestedChecks)
+    const reports = { 'TraceChecks02.v': names, 'NestedChecks02.v': nestedNames }
+    for (const file of ['Ownership02.v', 'TraceChecks02.v', 'Nested02.v', 'NestedChecks02.v']) {
       const result = spawnSync(compiler[0], [...compiler[1], '-q', file], { cwd: dir, encoding: 'utf8', timeout: 120_000 })
       process.stdout.write(result.stdout ?? '')
       process.stderr.write(result.stderr ?? '')
       if (result.error) throw new Error(`${file}: ${result.error.message}`)
       assert.equal(result.status, 0, `${file}: proof compilation failed`)
-      if (file === 'TraceChecks02.v') validateAssumptions(result.stdout, names)
+      if (reports[file]) validateAssumptions(result.stdout, reports[file])
     }
-    console.log('0.2 model theorems and trace examples checked.')
+    console.log(`0.2 model theorems, trace examples and ${chains.length * bodies.length} nested documents checked.`)
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
