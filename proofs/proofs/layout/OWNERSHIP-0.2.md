@@ -110,7 +110,7 @@ documents over the model's alphabet, and reproducible random ones of up to eight
 lines. A document that differs is named in the error.
 
 `Containers02.v` also runs on the C2-B clause cases of the spec. Each line keeps
-its marks and column and gets a label as its text. The 125 cases whose lines all
+its marks and column and gets a label as its text. The 73 cases whose lines all
 have a shape in the model are in `spec-cases-0.2.json`; refresh them with
 `node scripts/layout-0.2/spec-cases.mjs <carve checkout> <commit>`.
 

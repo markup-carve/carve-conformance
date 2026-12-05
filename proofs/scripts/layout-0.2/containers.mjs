@@ -21,10 +21,14 @@ export const sourceOf = body => body.map(({ kind, marks, column, length }, i) =>
   return (marks.map(m => ' '.repeat(m) + '> ').join('') + content).trimEnd()
 }).join('\n') + '\n'
 
+// Only plain words stand behind a mark: they read the same as the label that replaces them.
+const words = '[A-Za-z]\\w*(?: \\w+)*'
+const shape = (mark, kind) => [new RegExp(`^${mark}$`), kind]
 const shapes = [
-  [/^$/, () => 'blank'], [/^%{3,}$/, () => '%%%'], [/^:{3,}$/, () => ':::'], [/^`{3,}$/, () => '```'],
-  [/^%% /, () => 'comment'], [/^:: \S/, () => 'term'], [/^: \S/, () => 'description'], [/^\[\^\w+\]: \S/, () => 'footnote'],
-  [/^([-*]) \S/, m => m[1]], [/^(\d+)\. \S/, m => m[1] === '1' ? '1.' : '7.'], [/^\| .*\|$/, () => 'row'], [/^[A-Za-z]\w*(?: \w+)*$/, () => 'text'],
+  shape('', () => 'blank'), shape('%{3,}', () => '%%%'), shape(':{3,}', () => ':::'), shape('`{3,}', () => '```'),
+  shape(`%% ${words}`, () => 'comment'), shape(`:: ${words}`, () => 'term'), shape(`: ${words}`, () => 'description'),
+  shape(`\\[\\^\\w+\\]: ${words}`, () => 'footnote'), shape(`([-*]) ${words}`, m => m[1]),
+  shape(`(\\d{1,9})\\. ${words}`, m => m[1] === '1' ? '1.' : '7.'), shape(`\\| ${words} \\|`, () => 'row'), shape(words, () => 'text'),
 ]
 
 // The line shapes of a source, or null when the model has no shape for one of its lines.
@@ -34,9 +38,9 @@ export function shapesOf(source) {
     const marks = []
     for (let m; (m = rest.match(/^( *)>(?: |$)/)); rest = rest.slice(m[0].length)) marks.push(m[1].length)
     const column = rest.match(/^ */)[0].length, text = rest.trim()
-    const shape = shapes.find(([pattern]) => pattern.test(text))
-    if (!shape || rest.includes('\t')) return null
-    const kind = shape[1](text.match(shape[0]))
+    const found = shapes.find(([pattern]) => pattern.test(text))
+    if (!found || rest.includes('\t')) return null
+    const kind = found[1](text.match(found[0]))
     body.push(line(kind, marks, kind === 'blank' ? 0 : column, isFence(kind) ? text.length : 3))
   }
   return body

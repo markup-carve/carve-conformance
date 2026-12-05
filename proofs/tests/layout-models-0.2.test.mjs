@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { models } from '../scripts/layout-0.2-check.mjs'
 import { failedSources, generateModelChecks } from '../scripts/layout-0.2/generated.mjs'
-import { observedPlaces } from '../scripts/layout-0.2/containers.mjs'
+import { observedPlaces, shapesOf, sourceOf as containerSource } from '../scripts/layout-0.2/containers.mjs'
 import { observedVerdicts } from '../scripts/layout-0.2/lists.mjs'
 import { observedDepths, sourceOf } from '../scripts/layout-0.2/nested.mjs'
 
@@ -41,4 +41,9 @@ test('the generated Rocq file holds every document', () => {
 test('a failed check names its documents', () => {
   const stderr = 'Error: Unable to unify "[]" with\n "[1%N; 2%N]".'
   assert.deepEqual(failedSources(stderr, ['a', 'b', 'c'].map(source => ({ source }))), ['b', 'c'])
+})
+
+test('a spec case keeps its structure or is left out', () => {
+  assert.equal(containerSource(shapesOf('- a b\n\n  > c\n%%%')), '- x0\n\n  > x2\n%%%\n')
+  for (const source of ['- %%%', '- - a', ': > a', '# a', '::: note']) assert.equal(shapesOf(source), null, source)
 })
