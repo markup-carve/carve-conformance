@@ -8,7 +8,7 @@ import { parse } from 'carve-next2'
 import { cases, engine, readingNames } from '../proofs/layout/cases-0.2.mjs'
 import { cases as cases01 } from '../proofs/layout/cases.mjs'
 import { containersModel } from './layout-0.2/containers.mjs'
-import { generateModelChecks } from './layout-0.2/generated.mjs'
+import { failedSources, generateModelChecks } from './layout-0.2/generated.mjs'
 import { indent } from './layout-0.2/indent.mjs'
 import { lists } from './layout-0.2/lists.mjs'
 import { nested } from './layout-0.2/nested.mjs'
@@ -110,7 +110,7 @@ function main(args) {
   const generated = models.map(model => {
     const names = validateProofSource(read(`proofs/layout/${model.file}`))
     const documents = model.documents()
-    return { ...model, names, count: documents.length, checks: generateModelChecks({ ...model, documents: () => documents }, names) }
+    return { ...model, names, sources: documents, checks: generateModelChecks({ ...model, documents: () => documents }, names) }
   })
   console.log(`Compared ${cases.length} ownership traces with carve-js ${engine.commit.slice(0, 7)}; ${changed.length} read differently from 0.1.`)
   if (args[0] === '--evidence-only') {
@@ -141,11 +141,13 @@ function main(args) {
       process.stdout.write(result.stdout ?? '')
       process.stderr.write(result.stderr ?? '')
       if (result.error) throw new Error(`${file}: ${result.error.message}`)
+      const model = generated.find(m => file === m.file.replace('02.v', 'Checks02.v'))
+      if (model) for (const source of failedSources(result.stderr, model.sources)) console.error(`${model.file} differs from carve-js on:\n${source}`)
       assert.equal(result.status, 0, `${file}: proof compilation failed`)
       if (reports[file]) validateAssumptions(result.stdout, reports[file])
     }
     console.log('0.2 model theorems and trace examples checked.')
-    for (const { file, count } of generated) console.log(`${file}: ${count} generated documents agree with carve-js.`)
+    for (const { file, sources } of generated) console.log(`${file}: ${sources.length} generated documents agree with carve-js.`)
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

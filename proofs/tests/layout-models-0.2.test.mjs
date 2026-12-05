@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { models } from '../scripts/layout-0.2-check.mjs'
-import { generateModelChecks } from '../scripts/layout-0.2/generated.mjs'
+import { failedSources, generateModelChecks } from '../scripts/layout-0.2/generated.mjs'
 import { observedPlaces } from '../scripts/layout-0.2/containers.mjs'
 import { observedVerdicts } from '../scripts/layout-0.2/lists.mjs'
 import { observedDepths, sourceOf } from '../scripts/layout-0.2/nested.mjs'
@@ -35,5 +35,10 @@ test('the generated Rocq file holds every document', () => {
   const documents = () => Array.from({ length: 3001 }, (_, i) => ({ input: `${i}`, expected: '0' }))
   const checks = generateModelChecks({ file: 'M02.v', predict: 'f', documents }, ['t'])
   assert.equal((checks.match(/^Example generated_/gm) ?? []).length, 2)
-  assert.equal((checks.match(/^\(\d+, 0\)/gm) ?? []).length, 3001)
+  assert.equal((checks.match(/^\(\d+%N, \(\d+, 0\)\)/gm) ?? []).length, 3001)
+})
+
+test('a failed check names its documents', () => {
+  const stderr = 'Error: Unable to unify "[]" with\n "[1%N; 2%N]".'
+  assert.deepEqual(failedSources(stderr, ['a', 'b', 'c'].map(source => ({ source }))), ['b', 'c'])
 })

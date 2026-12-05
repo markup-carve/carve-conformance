@@ -24,19 +24,25 @@ export function once(found, i, value, source) {
   found[i] = value
 }
 
-// A Rocq file that lists the documents the model predicts wrongly. It compiles only when there are none.
+// A Rocq file that lists the numbers of the documents the model predicts wrongly. It compiles only when there are none.
 export function generateModelChecks({ file, predict, documents }, names) {
   const module = file.replace(/\.v$/, '')
-  const out = ['From Coq Require Import List Arith.', 'Import ListNotations.', `Require Import ${module}.`,
+  const out = ['From Coq Require Import List Arith NArith.', 'Import ListNotations.', `Require Import ${module}.`,
     `Definition predict := ${predict}.`,
     'Definition same : forall a b : ltac:(let t := type of predict in match t with _ -> ?r => exact r end), {a = b} + {a <> b}.',
     'Proof. repeat decide equality. Defined.']
-  const rows = documents().map(({ input, expected }) => `(${input}, ${expected})`)
+  const rows = documents().map(({ input, expected }, i) => `(${i}%N, (${input}, ${expected}))`)
   assert.ok(rows.length > 0, `${file}: no documents`)
   for (let i = 0; i < rows.length; i += 3000) {
-    out.push(`Example generated_${i} : filter (fun c => if same (predict (fst c)) (snd c) then false else true) [`,
-      rows.slice(i, i + 3000).join(';\n'), '] = [].', 'Proof. vm_compute. reflexivity. Qed.')
+    out.push(`Example generated_${i} : map fst (filter (fun c => if same (predict (fst (snd c))) (snd (snd c)) then false else true) [`,
+      rows.slice(i, i + 3000).join(';\n'), ']) = [].', 'Proof. vm_compute. reflexivity. Qed.')
   }
   for (const name of names) out.push(`Goal True. idtac "CARVE_ASSUMPTIONS:${name}". exact I. Qed.`, `Print Assumptions ${name}.`)
   return out.join('\n') + '\n'
+}
+
+// The sources behind the numbers in a failed generated check.
+export function failedSources(stderr, documents) {
+  const list = stderr.match(/Unable to unify "\[\]" with\s+"\[([^\]]+)\]"/)?.[1] ?? ''
+  return (list.match(/\d+/g) ?? []).map(i => documents[i].source)
 }
