@@ -7,12 +7,18 @@ import { fileURLToPath } from 'node:url'
 import { parse } from 'carve-next2'
 import { cases, engine, readingNames } from '../proofs/layout/cases-0.2.mjs'
 import { cases as cases01 } from '../proofs/layout/cases.mjs'
-import { bodies, chains, generateNestedChecks } from './layout-nested-0.2.mjs'
+import { containersModel } from './layout-0.2/containers.mjs'
+import { failedSources, generateModelChecks } from './layout-0.2/generated.mjs'
+import { indent } from './layout-0.2/indent.mjs'
+import { lists } from './layout-0.2/lists.mjs'
+import { nested } from './layout-0.2/nested.mjs'
 import { validateProofSource, validateAssumptions } from './proof-validation.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const read = (path) => readFileSync(join(root, path), 'utf8')
 const verdicts = { item: 'InItem', outside: 'Outside', comment: 'InComment' }
+// Each model may build on the ones before it.
+export const models = [nested, lists, containersModel, indent]
 const clausePattern = /^C2-B-\d{3}$/
 
 // Each line below the marker line, in the alphabet of Ownership02.v.
@@ -101,9 +107,11 @@ function main(args) {
   const names = validateProofSource(source)
   const checks = generateChecks(source)
   const changed = compareEngine()
-  const nestedSource = read('proofs/layout/Nested02.v')
-  const nestedNames = validateProofSource(nestedSource)
-  const nestedChecks = generateNestedChecks(nestedNames)
+  const generated = models.map(model => {
+    const names = validateProofSource(read(`proofs/layout/${model.file}`))
+    const documents = model.documents()
+    return { ...model, names, sources: documents, checks: generateModelChecks({ ...model, documents: () => documents }, names) }
+  })
   console.log(`Compared ${cases.length} ownership traces with carve-js ${engine.commit.slice(0, 7)}; ${changed.length} read differently from 0.1.`)
   if (args[0] === '--evidence-only') {
     console.log('Proofs NOT checked. Only reader comparisons were run.')
@@ -117,19 +125,29 @@ function main(args) {
   if (!compiler) throw new Error('Rocq/Coq compiler missing. Install Rocq or Coq; no proof verification took place.')
   const dir = mkdtempSync(join(tmpdir(), 'carve-layout-02-proof-'))
   try {
-    for (const file of ['Ownership02.v', 'Nested02.v']) copyFileSync(join(root, 'proofs/layout', file), join(dir, file))
+    const reports = { 'TraceChecks02.v': names }
+    const order = ['Ownership02.v', 'TraceChecks02.v']
+    copyFileSync(join(root, 'proofs/layout/Ownership02.v'), join(dir, 'Ownership02.v'))
     writeFileSync(join(dir, 'TraceChecks02.v'), checks)
-    writeFileSync(join(dir, 'NestedChecks02.v'), nestedChecks)
-    const reports = { 'TraceChecks02.v': names, 'NestedChecks02.v': nestedNames }
-    for (const file of ['Ownership02.v', 'TraceChecks02.v', 'Nested02.v', 'NestedChecks02.v']) {
-      const result = spawnSync(compiler[0], [...compiler[1], '-q', file], { cwd: dir, encoding: 'utf8', timeout: 120_000 })
+    for (const model of generated) {
+      const checkFile = model.file.replace('02.v', 'Checks02.v')
+      copyFileSync(join(root, 'proofs/layout', model.file), join(dir, model.file))
+      writeFileSync(join(dir, checkFile), model.checks)
+      reports[checkFile] = model.names
+      order.push(model.file, checkFile)
+    }
+    for (const file of order) {
+      const result = spawnSync(compiler[0], [...compiler[1], '-q', file], { cwd: dir, encoding: 'utf8', timeout: 300_000 })
       process.stdout.write(result.stdout ?? '')
       process.stderr.write(result.stderr ?? '')
       if (result.error) throw new Error(`${file}: ${result.error.message}`)
+      const model = generated.find(m => file === m.file.replace('02.v', 'Checks02.v'))
+      if (model) for (const source of failedSources(result.stderr, model.sources)) console.error(`${model.file} differs from carve-js on:\n${source}`)
       assert.equal(result.status, 0, `${file}: proof compilation failed`)
       if (reports[file]) validateAssumptions(result.stdout, reports[file])
     }
-    console.log(`0.2 model theorems, trace examples and ${chains.length * bodies.length} nested documents checked.`)
+    console.log('0.2 model theorems and trace examples checked.')
+    for (const { file, sources } of generated) console.log(`${file}: ${sources.length} generated documents agree with carve-js.`)
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
