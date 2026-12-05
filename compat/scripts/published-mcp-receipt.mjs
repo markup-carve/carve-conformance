@@ -25,18 +25,17 @@ try {
     const response = await client.callTool({ name: 'carve_check_targets', arguments: { source, targets: ['html', 'markdown', 'github'] } })
     assert.notEqual(response.isError, true)
     const receipt = response.structuredContent
-    assert.equal(receipt.receiptVersion, 1)
+    assert.equal(receipt.receiptVersion, 2)
     assert.deepEqual(receipt.source, { format: 'carve', sha256: createHash('sha256').update(source, 'utf8').digest('hex') })
-    assert.deepEqual(receipt.versions, { engine: engineJson.version, mcp: packageJson.version })
+    assert.equal(receipt.versions.mcp, packageJson.version)
+    assert.equal(receipt.versions.engine.split(' ')[0], engineJson.version)
     assert.deepEqual(receipt.targets.map(({ target, status }) => [target, status]), [
       ['html', 'compatible'], ['markdown', 'lossy'], ['github', 'lossy'],
     ])
     for (const target of receipt.targets.filter(({ target }) => target !== 'html')) {
       assert.equal(target.lossesTruncated, false)
       assert.equal(target.lossCount, target.losses.length)
-      assert.equal(target.preservation.totalDiagnostics, 3)
-      assert.deepEqual(target.preservation.diagnostics.map(({ field }) => field).sort(), ['caption', 'colspan', 'rowspan'])
-      assert.equal(target.preservation.complete, false)
+      assert.deepEqual(target.losses.map(({ code }) => code).sort(), ['markdown-caption-flattened', 'table-span-flattened', 'table-span-flattened'])
       assert.match(target.assessmentScope.finalArtifact, /not assessed/i)
     }
     console.log(JSON.stringify({ package: packageSpec, versions: receipt.versions, statuses: receipt.targets.map(({ target, status }) => ({ target, status })) }))
