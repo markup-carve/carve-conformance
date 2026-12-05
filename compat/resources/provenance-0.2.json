@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/markup-carve/carve",
-  "revision": "9706b23577f35699d90c3cf5feefae73d99fa99d",
+  "revision": "8d4bd6530fece8d0ba2823f426faf373464f5ec9",
   "path": "spec/0.2/data/ast-schema.json",
   "license": "MIT"
 }

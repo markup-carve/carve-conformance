@@ -61,7 +61,7 @@
     "@markup-carve/carve": "github:markup-carve/carve-js#c5df77f658c80a3a80a4d31ec1855d854e5da648",
     "@playwright/test": "1.63.0",
     "carve-comparison": "github:markup-carve/carve-js#6d02fa7062dd03024e7c092016459602e9a7aeec",
-    "carve-next2": "github:markup-carve/carve-js#8847f60fd045c5dd00b041deb4b387b268262538",
+    "carve-next2": "github:markup-carve/carve-js#fc8cca6d3563d386087542dac097d4b1c020b2cc",
     "carve-tail-baseline": "github:markup-carve/carve-js#a01cf96a2555e6408a834a3c768410aba65a0298",
     "carve-tail-candidate": "github:markup-carve/carve-js#5001ebb049eda7b68e1905aa96ccf47aa92b1109",
     "commonmark": "0.31.2",

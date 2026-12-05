@@ -2,8 +2,8 @@
 
 `Ownership02.v` models which block takes a line below a list item under the
 Carve 0.2 block rules
-([spec/0.2/syntax-blocks.md](https://github.com/markup-carve/carve/blob/9706b23577f35699d90c3cf5feefae73d99fa99d/spec/0.2/syntax-blocks.md)
-at carve `main` 9706b23). It replaces nothing yet: the 0.1 model in
+([spec/0.2/syntax-blocks.md](https://github.com/markup-carve/carve/blob/8d4bd6530fece8d0ba2823f426faf373464f5ec9/spec/0.2/syntax-blocks.md)
+at carve 0.2.0). It replaces nothing yet: the 0.1 model in
 `Ownership.v` keeps checking the 0.1 lane until the 0.2 rewrite tracked in
 markup-carve/carve-conformance#22.
 
@@ -54,7 +54,7 @@ containers and region markers are outside the model.
 `cases-0.2.mjs` reads the seventeen 0.1 traces of `cases.mjs` under 0.2, each
 with the clauses it rests on. The runner classifies every source line itself,
 generates one Rocq example per trace and compares the owner with carve-js
-`main` 8847f60 (the `carve-next2` dependency). All seventeen agree. Seven read
+0.2.0 (the `carve-next2` dependency). All seventeen agree. Seven read
 differently from 0.1:
 
 | Trace | 0.1 | 0.2 | Clause |

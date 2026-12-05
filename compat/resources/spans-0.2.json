@@ -1,6 +1,6 @@
 {
   "description": "The span cases of tests/external-compat/cases.json under Carve 0.2: each authored 0.1 tree, migrated, and each HTML input, imported, is written to Carve source and parsed again. The lane still measures 0.1; this records what its span expectations become.",
-  "measuredAgainst": "carve main 9706b23 (spec/0.2), carve-js main 8847f60",
+  "measuredAgainst": "carve 0.2.0 (spec/0.2), carve-js 0.2.0",
   "ticket": "markup-carve/carve-conformance#28",
   "clauses": [
     "C2-B-172",
