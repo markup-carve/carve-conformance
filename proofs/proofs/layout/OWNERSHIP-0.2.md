@@ -109,6 +109,15 @@ For every model the runner writes documents, reads the answer from the carve-js
 documents over the model's alphabet, and reproducible random ones of up to eight
 lines. A document that differs is named in the error.
 
+`Containers02.v` also runs on the C2-B clause cases of the spec. Each line keeps
+its marks and column and gets a label as its text. The 125 cases whose lines all
+have a shape in the model are in `spec-cases-0.2.json`; refresh them with
+`node scripts/layout-0.2/spec-cases.mjs <carve checkout> <commit>`.
+
+One known difference is not in the generated set: carve-js ends a footnote or
+description at a list marker below a quoted list (markup-carve/carve#7636). The
+model follows C2-B-020 there.
+
 ## Traces
 
 `cases-0.2.mjs` reads the seventeen 0.1 traces of `cases.mjs` under 0.2, each

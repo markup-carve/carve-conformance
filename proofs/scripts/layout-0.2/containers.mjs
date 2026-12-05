@@ -1,7 +1,8 @@
+import { readFileSync } from 'node:fs'
 import { labels, once, randomBodies, sequences } from './generated.mjs'
 
 // A line is { marks, kind, column, length }: the indent before each quote mark, then the content behind them.
-const bullets = { '-': [0, true], '*': [1, true], '7.': [2, false] }
+const bullets = { '-': [0, true], '*': [1, true], '1.': [2, true], '7.': [2, false] }
 const line = (kind, marks, column = 0, length = 3) => ({ kind, marks, column, length })
 const quoted = [[], [0], [2]]
 const alphabet = [
@@ -19,6 +20,30 @@ export const sourceOf = body => body.map(({ kind, marks, column, length }, i) =>
   const content = kind === 'blank' ? '' : ' '.repeat(column) + (isFence(kind) ? kind[0].repeat(length) : ends[kind]?.(i) ?? `${kind} x${i}`)
   return (marks.map(m => ' '.repeat(m) + '> ').join('') + content).trimEnd()
 }).join('\n') + '\n'
+
+const shapes = [
+  [/^$/, () => 'blank'], [/^%{3,}$/, () => '%%%'], [/^:{3,}$/, () => ':::'], [/^`{3,}$/, () => '```'],
+  [/^%% /, () => 'comment'], [/^:: \S/, () => 'term'], [/^: \S/, () => 'description'], [/^\[\^\w+\]: \S/, () => 'footnote'],
+  [/^([-*]) \S/, m => m[1]], [/^(\d+)\. \S/, m => m[1] === '1' ? '1.' : '7.'], [/^\| .*\|$/, () => 'row'], [/^[A-Za-z]\w*(?: \w+)*$/, () => 'text'],
+]
+
+// The line shapes of a source, or null when the model has no shape for one of its lines.
+export function shapesOf(source) {
+  const body = []
+  for (let rest of source.replace(/\n$/, '').split('\n')) {
+    const marks = []
+    for (let m; (m = rest.match(/^( *)>(?: |$)/)); rest = rest.slice(m[0].length)) marks.push(m[1].length)
+    const column = rest.match(/^ */)[0].length, text = rest.trim()
+    const shape = shapes.find(([pattern]) => pattern.test(text))
+    if (!shape || rest.includes('\t')) return null
+    const kind = shape[1](text.match(shape[0]))
+    body.push(line(kind, marks, kind === 'blank' ? 0 : column, isFence(kind) ? text.length : 3))
+  }
+  return body
+}
+
+// Inputs of the C2-B clause cases of the spec, at the commit the file names.
+const specCases = () => JSON.parse(readFileSync(new URL('../../proofs/layout/spec-cases-0.2.json', import.meta.url))).cases
 
 const names = { text: 'Text', row: 'Row', comment: 'Comment', term: 'TermMark', description: 'DescriptionMark',
   footnote: 'FootnoteMark', ':::': 'Colons', '```': 'Backticks', '%%%': 'Percents' }
@@ -52,7 +77,8 @@ export function observedPlaces(body, tree) {
 export const containersModel = {
   file: 'Containers02.v',
   predict: 'places initial 1',
-  documents: () => [...[1, 2].flatMap(length => sequences(alphabet, length)), ...randomBodies(alphabet, 9000, 3, 8)]
+  documents: () => [...[1, 2].flatMap(length => sequences(alphabet, length)), ...randomBodies(alphabet, 9000, 3, 8),
+    ...specCases().map(({ id, input }) => shapesOf(input) ?? (() => { throw new Error(`${id}: no shapes`) })())]
     .map(body => ({
       source: sourceOf(body),
       input: `[${body.map(term).join('; ')}]`,
