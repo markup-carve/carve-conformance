@@ -52,10 +52,6 @@ This repository combines `markup-carve/carve-proofs` and
 `markup-carve/carve-compat`, which are archived with their full commit history.
 Reports recorded before the merge link to commits in those repositories.
 
-## License
-
-MIT
-
 ## Exploring the evidence
 
 Current ownership is the default profile: 535 cases and 68 versioned contract
