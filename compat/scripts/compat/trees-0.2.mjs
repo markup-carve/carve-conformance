@@ -77,7 +77,23 @@ export function treeVersion(tree) {
   return root?.astVersion
 }
 
-// Compare semantic fields; spelling, resolution results and source coordinates stay outside.
+// C2-A-228: plain source omits host IDs. Interchange keeps them on their
+// original nodes, even where content normalization joins adjacent text.
+export function interchangeView(tree) {
+  const identities = {}
+  function collect(value, path) {
+    if (!value || typeof value !== 'object') return
+    if (value.type && value.id !== undefined) identities[path] = value.id
+    for (const [key, child] of Object.entries(value)) {
+      if (value.type && (key === 'attrs' || key === 'data')) continue
+      collect(child, `${path}/${key}`)
+    }
+  }
+  collect(tree, '')
+  return { content: semantics(tree), identities }
+}
+
+// Compare source semantics without spelling, host IDs, resolution results or coordinates.
 export function semantics(value, parent) {
   // A definition is reference spelling once its uses carry the resolved destination (C2-A-106).
   if (Array.isArray(value)) return coalesce(value.filter(v => v?.type !== 'link_reference_definition').map(v => semantics(v, parent)))
@@ -88,6 +104,7 @@ export function semantics(value, parent) {
   const out = {}
   for (const [key, field] of Object.entries(value)) {
     if (['pos', 'srcByteLength', 'astVersion', 'stages', 'segments', 'generatedId', 'refForm', 'alignmentResolved'].includes(key)) continue
+    if (key === 'id' && value.type) continue
     if (key === 'number' && value.type === 'footnote_ref') continue
     if (['key', 'namespace'].includes(key) && value.namespace === 'link' && (value.href ?? value.src) !== undefined) continue
     if (key === 'marker' && value.type === 'list') {
