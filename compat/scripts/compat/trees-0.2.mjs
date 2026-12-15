@@ -24,7 +24,7 @@ export function plain(node) {
   if (own !== undefined && typeof own !== 'object') return String(own)
   return [node.caption, node.short, node.children ?? node.items ?? node.rows ?? node.cells ?? node.blocks].map(plain).join('')
 }
-export const AST_VERSION = '2.0'
+export const AST_VERSION = '3.0'
 
 export const document = children => blockImages(softBreaks({ type: 'document', astVersion: AST_VERSION, children }))
 

@@ -10,12 +10,12 @@
   "php-next2": {
     "repository": "https://github.com/markup-carve/carve-php.git",
     "branch": "main",
-    "revision": "fb0f83e82be9c780810c3625022c67361e889140"
+    "revision": "2681e249d14437d753fa33c8bdca4b7226da82f6"
   },
   "rust-next2": {
     "repository": "https://github.com/markup-carve/carve-rs.git",
     "branch": "main",
-    "revision": "74f3af6b1b4a228555e52029e556a1579d557c59"
+    "revision": "bbc672d08c4bdf93238fbaab82ea639cd80b7ec8"
   },
   "pandoc": {
     "version": "3.11",

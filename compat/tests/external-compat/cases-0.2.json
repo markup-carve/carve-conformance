@@ -47,7 +47,7 @@
     "html-spanned-table": {
       "ast": {
         "type": "document",
-        "astVersion": "2.0",
+        "astVersion": "3.0",
         "children": [
           {
             "type": "table",
@@ -102,7 +102,7 @@
     "html-table-caption": {
       "ast": {
         "type": "document",
-        "astVersion": "2.0",
+        "astVersion": "3.0",
         "children": [
           {
             "type": "table",
@@ -186,7 +186,7 @@
     "html-rowspan-table": {
       "ast": {
         "type": "document",
-        "astVersion": "2.0",
+        "astVersion": "3.0",
         "children": [
           {
             "type": "table",
@@ -276,7 +276,7 @@
     "html-table-section-attributes": {
       "ast": {
         "type": "document",
-        "astVersion": "2.0",
+        "astVersion": "3.0",
         "children": [
           {
             "type": "table",
@@ -361,7 +361,7 @@
     "html-table-footer-partition": {
       "ast": {
         "type": "document",
-        "astVersion": "2.0",
+        "astVersion": "3.0",
         "children": [
           {
             "type": "table",
@@ -456,7 +456,7 @@
     "html-block-table-cell": {
       "ast": {
         "type": "document",
-        "astVersion": "2.0",
+        "astVersion": "3.0",
         "children": [
           {
             "type": "table",
@@ -575,7 +575,7 @@
     "pandoc-table-caption": {
       "ast": {
         "type": "document",
-        "astVersion": "2.0",
+        "astVersion": "3.0",
         "children": [
           {
             "type": "table",
@@ -692,7 +692,7 @@
     "pandoc-table-alignment": {
       "ast": {
         "type": "document",
-        "astVersion": "2.0",
+        "astVersion": "3.0",
         "children": [
           {
             "type": "table",
@@ -797,7 +797,7 @@
     "pandoc-table-widths": {
       "ast": {
         "type": "document",
-        "astVersion": "2.0",
+        "astVersion": "3.0",
         "children": [
           {
             "type": "table",
@@ -902,7 +902,7 @@
     "pandoc-block-table-cell": {
       "ast": {
         "type": "document",
-        "astVersion": "2.0",
+        "astVersion": "3.0",
         "children": [
           {
             "type": "table",
@@ -1079,7 +1079,7 @@
     "rich-table-combinations": {
       "ast": {
         "type": "document",
-        "astVersion": "2.0",
+        "astVersion": "3.0",
         "children": [
           {
             "type": "table",
@@ -1401,7 +1401,7 @@
     "gfm-table-alignment": {
       "ast": {
         "type": "document",
-        "astVersion": "2.0",
+        "astVersion": "3.0",
         "children": [
           {
             "type": "table",
@@ -1506,7 +1506,7 @@
     "djot-caption-and-alignment": {
       "ast": {
         "type": "document",
-        "astVersion": "2.0",
+        "astVersion": "3.0",
         "children": [
           {
             "type": "table",
@@ -1636,7 +1636,7 @@
     "pandoc-multiple-body-groups": {
       "ast": {
         "type": "document",
-        "astVersion": "2.0",
+        "astVersion": "3.0",
         "children": [
           {
             "type": "table",
@@ -1891,7 +1891,7 @@
     "footer-caption-widths-and-rowspan": {
       "ast": {
         "type": "document",
-        "astVersion": "2.0",
+        "astVersion": "3.0",
         "children": [
           {
             "type": "table",
@@ -2108,7 +2108,7 @@
     "footer-caption-widths-without-head": {
       "ast": {
         "type": "document",
-        "astVersion": "2.0",
+        "astVersion": "3.0",
         "children": [
           {
             "type": "table",
@@ -2285,7 +2285,7 @@
     "footer-caption-widths-and-colspan": {
       "ast": {
         "type": "document",
-        "astVersion": "2.0",
+        "astVersion": "3.0",
         "children": [
           {
             "type": "table",
@@ -2502,7 +2502,7 @@
     "fractional-widths-with-rich-table-fields": {
       "ast": {
         "type": "document",
-        "astVersion": "2.0",
+        "astVersion": "3.0",
         "children": [
           {
             "type": "table",
@@ -2833,7 +2833,7 @@
     "multiple-bodies-caption-widths-and-spans": {
       "ast": {
         "type": "document",
-        "astVersion": "2.0",
+        "astVersion": "3.0",
         "children": [
           {
             "type": "table",
@@ -3123,7 +3123,7 @@
     "empty-body-before-intermediate-header": {
       "ast": {
         "type": "document",
-        "astVersion": "2.0",
+        "astVersion": "3.0",
         "children": [
           {
             "type": "table",
@@ -3232,7 +3232,7 @@
     "head-and-foot-with-no-bodies": {
       "ast": {
         "type": "document",
-        "astVersion": "2.0",
+        "astVersion": "3.0",
         "children": [
           {
             "type": "table",
@@ -3335,7 +3335,7 @@
     "plain-adjacent-bodies-with-precise-widths": {
       "ast": {
         "type": "document",
-        "astVersion": "2.0",
+        "astVersion": "3.0",
         "children": [
           {
             "type": "table",
@@ -3440,7 +3440,7 @@
     "middle-and-trailing-empty-table-bodies": {
       "ast": {
         "type": "document",
-        "astVersion": "2.0",
+        "astVersion": "3.0",
         "children": [
           {
             "type": "table",
@@ -3731,7 +3731,7 @@
     "gfm-column-width-export": {
       "ast": {
         "type": "document",
-        "astVersion": "2.0",
+        "astVersion": "3.0",
         "children": [
           {
             "type": "table",
@@ -3775,7 +3775,7 @@
     "gfm-column-valign-export": {
       "ast": {
         "type": "document",
-        "astVersion": "2.0",
+        "astVersion": "3.0",
         "children": [
           {
             "type": "table",
@@ -3819,7 +3819,7 @@
     "djot-headerless-alignment-export": {
       "ast": {
         "type": "document",
-        "astVersion": "2.0",
+        "astVersion": "3.0",
         "children": [
           {
             "type": "table",

@@ -10,16 +10,23 @@ const javascriptTools = ['mdast', 'hast', 'commonmark', 'djot', 'asciidoctor']
 
 test('0.2 spellings and declared differences are well formed', () => validateSpellings())
 
-test('the root carries astVersion 2.0 and the envelope holds only its four fields', () => {
+test('the root carries astVersion 3.0 and the envelope holds only its four fields', () => {
   const tree = parseTree('A paragraph.\n')
   validateTree(tree)
-  assert.equal(document([]).astVersion, '2.0')
+  assert.equal(document([]).astVersion, '3.0')
   const wrapped = envelope(tree)
   assert.deepEqual(Object.keys(wrapped).filter(k => !['astVersion', 'document', 'vocabulary', 'extensions'].includes(k)), [])
-  assert.equal(wrapped.astVersion, '2.0')
+  assert.equal(wrapped.astVersion, '3.0')
   validateTree(wrapped)
   assert.throws(() => validateTree({ type: 'document', children: [] }))
-  assert.throws(() => validateTree({ astVersion: '2.0', document: tree, stray: true }))
+  assert.throws(() => validateTree({ astVersion: '3.0', document: tree, stray: true }))
+})
+
+test('AST 3 accepts host node IDs and rejects earlier majors and empty IDs', () => {
+  const tree = document([{ type: 'paragraph', id: 'p-1', children: [] }])
+  validateTree(tree)
+  assert.throws(() => validateTree({ ...tree, astVersion: '2.0' }))
+  assert.throws(() => validateTree({ ...tree, id: '' }))
 })
 
 test('0.1 fields are refused by the 0.2 schema', () => {
@@ -134,7 +141,7 @@ test('with no thead, leading rows of unscoped or column-scoped th cells in the f
 test('table exports report a headerless GFM table and cells with several blocks', () => {
   const cell = children => ({ type: 'table_cell', header: false, children })
   const para = value => ({ type: 'paragraph', children: [{ type: 'text', value }] })
-  const tree = { type: 'document', astVersion: '2.0', children: [{ type: 'table', columns: [{ type: 'table_column' }], children: [{ type: 'table_body', children: [{ type: 'table_row', children: [cell([para('one'), para('two')])] }, { type: 'table_row', children: [cell([{ type: 'cell_paragraph', children: [] }])] }] }] }] }
+  const tree = { type: 'document', astVersion: '3.0', children: [{ type: 'table', columns: [{ type: 'table_column' }], children: [{ type: 'table_body', children: [{ type: 'table_row', children: [cell([para('one'), para('two')])] }, { type: 'table_row', children: [cell([{ type: 'cell_paragraph', children: [] }])] }] }] }] }
   validateTree(tree)
   for (const tool of ['mdast', 'djot']) {
     const out = exportForeign(tool, tree)
@@ -147,10 +154,10 @@ test('table exports report a headerless GFM table and cells with several blocks'
 test('a Djot block caption keeps its text, and hast reports column attributes it cannot write', () => {
   const body = [{ type: 'table_body', children: [{ type: 'table_row', children: [{ type: 'table_cell', header: false, children: [{ type: 'cell_paragraph', children: [{ type: 'text', value: 'x' }] }] }] }] }]
   const para = value => ({ type: 'paragraph', children: [{ type: 'text', value }] })
-  const captioned = { type: 'document', astVersion: '2.0', children: [{ type: 'table', columns: [{ type: 'table_column' }], caption: { type: 'caption', children: [para('First'), para('Second')] }, children: body }] }
+  const captioned = { type: 'document', astVersion: '3.0', children: [{ type: 'table', columns: [{ type: 'table_column' }], caption: { type: 'caption', children: [para('First'), para('Second')] }, children: body }] }
   validateTree(captioned)
   assert.match(exportForeign('djot', captioned).source, /First Second/)
-  const columnAttrs = { type: 'document', astVersion: '2.0', children: [{ type: 'table', columns: [{ type: 'table_column', attrs: { id: 'c' } }], children: body }] }
+  const columnAttrs = { type: 'document', astVersion: '3.0', children: [{ type: 'table', columns: [{ type: 'table_column', attrs: { id: 'c' } }], children: body }] }
   validateTree(columnAttrs)
   assert.ok(exportForeign('hast', columnAttrs).diagnostics.some(d => d.path === '/children/0/columns/0/attrs' && d.fidelity === 'dropped'))
 })

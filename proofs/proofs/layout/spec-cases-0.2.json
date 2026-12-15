@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/markup-carve/carve",
-  "revision": "8d4bd6530fece8d0ba2823f426faf373464f5ec9",
+  "revision": "ec06cef0cd945c41b24b1ac0de19d269ab1f5a21",
   "path": "spec/0.2/conformance/clause-cases.json",
   "cases": [
     {
@@ -294,6 +294,10 @@
     {
       "id": "CC-2816",
       "input": "- one\n> q"
+    },
+    {
+      "id": "CC-3047",
+      "input": ":: t\n: a\n\n  > - b\n- c\n"
     }
   ]
 }

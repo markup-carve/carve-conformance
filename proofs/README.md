@@ -87,7 +87,9 @@ compiler and explicitly reports that it has not checked the proofs.
 
 ## Specification revision
 
-The [spec submodule](spec) pins Carve to the revision used for the comparisons.
+The [0.2 spec submodule](../spec) pins Carve 0.2.2 for the layout cases and
+compatibility schema. The [0.1 spec submodule](spec) preserves the parser and
+corpus used for the historical comparisons.
 The npm manifest and lockfile pin the matching JS engine and parser dependency;
 the runner rejects dependency pins that disagree with that specification.
 Updating the submodule requires rerunning the proofs and reviewing any changed
@@ -99,7 +101,7 @@ still model 0.1; a test fails when the lane cites a rule the file does not list.
 
 The [0.2 layout ownership model](proofs/layout/OWNERSHIP-0.2.md) re-reads the
 seventeen layout traces under the 0.2 block clauses and checks them against
-carve-js 0.2.0. Further models cover nested items, list markers,
+carve-js 0.2.2. Further models cover nested items, list markers,
 the other containers and indentation. Run all of them with
 `npm run proof:layout:0.2`.
 

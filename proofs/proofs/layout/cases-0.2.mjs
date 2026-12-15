@@ -1,8 +1,8 @@
 import { cases as traces01 } from './cases.mjs'
 
 // The spec text the readings cite (syntax-blocks.md) and the carve-js build they are compared with.
-export const spec = { repository: 'markup-carve/carve', ref: '0.2.0', commit: '8d4bd6530fece8d0ba2823f426faf373464f5ec9', file: 'spec/0.2/syntax-blocks.md' }
-export const engine = { package: 'carve-next2', repository: 'markup-carve/carve-js', commit: 'fc8cca6d3563d386087542dac097d4b1c020b2cc' }
+export const spec = { repository: 'markup-carve/carve', ref: '0.2.2', commit: 'ec06cef0cd945c41b24b1ac0de19d269ab1f5a21', file: 'spec/0.2/syntax-blocks.md' }
+export const engine = { package: 'carve-next2', repository: 'markup-carve/carve-js', commit: '6362bba5a4502bd70adb77e3bc13f217ad69b5ac' }
 
 // The 0.1 traces read under 0.2. `target` is the follower's text in the 0.2 tree; `owner` is
 // 'item', 'outside', or 'comment' when an open comment body takes the follower.

@@ -51,8 +51,8 @@ export async function measure(checkout) {
   for (const id of spanCaseIds(cases)) {
     const c = cases.find(entry => entry.id === id)
     measured[id] = {
-      tree: roundtrip(carve, carve.migrateTree(c.ast).document),
-      ...(c.html ? { html: roundtrip(carve, importDocument(c.html, { from: 'html' }).document) } : {}),
+      tree: roundtrip(carve, carve.migrateTree(c.ast).tree),
+      ...(c.html ? { html: roundtrip(carve, importDocument(c.html, { from: 'html' }).tree) } : {}),
     }
   }
   return measured

@@ -62,7 +62,7 @@
         "C2-A-018"
       ],
       "ticket": "markup-carve/carve-conformance#26",
-      "note": "The root always carries astVersion 2.0; a reader refuses only a higher major.",
+      "note": "The root carries astVersion 3.0. A reader refuses other major versions.",
       "portedIn": "markup-carve/carve-conformance#36"
     },
     "CARVE-P12-069": {

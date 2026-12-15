@@ -104,7 +104,7 @@ contract. Its adapters (`scripts/compat/trees-0.2.mjs`, `tools-0.2.mjs`) build
 migration code, so a migration bug cannot hide in the reference tree
 ([ruling on #22](https://github.com/markup-carve/carve-conformance/issues/22)). Every tree validates against `resources/ast-schema-0.2.json`,
 vendored from the carve revision in `resources/provenance-0.2.json`, and
-its root carries `astVersion` `"2.0"`.
+its root carries `astVersion` `"3.0"`.
 
 For each case and reader the lane compares the mapped tree with the carve-js
 0.2 parse of the case's Carve source, then checks JSON interchange, the
@@ -192,8 +192,8 @@ npm run compat:0.2 -- --engines=javascript
 
 The website shows this report on its
 [Carve 0.2 page](https://markup-carve.github.io/carve-conformance/compat/0.2.html).
-The 0.1 lane and the main report keep using the released engines until Carve
-0.2.0 ships.
+The 0.2 report uses the Carve 0.2.2 specification and the 0.2.2 releases of
+carve-js, carve-php and carve-rs. The main report preserves the 0.1 comparison.
 
 ## CommonMark spec examples
 

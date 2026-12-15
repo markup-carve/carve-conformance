@@ -13,10 +13,10 @@ const validate = new Ajv2020({ strict: false }).compile(JSON.parse(readFileSync(
 export const spellings = JSON.parse(readFileSync(new URL('../../tests/external-compat/cases-0.2.json', import.meta.url)))
 const lossy = diagnostics => diagnostics.filter(d => ['degraded', 'dropped'].includes(d.fidelity))
 
-// C2-A-008, C2-A-012 to C2-A-018: a 2.x tree validates, and its root says which version it was written against.
+// C2-A-008, C2-A-012 to C2-A-018: a 3.x tree validates, and its root says which version it was written against.
 export function validateTree(tree) {
   assert.equal(validate(tree), true, JSON.stringify(validate.errors))
-  assert.equal(treeVersion(tree), AST_VERSION, 'The tree root does not carry astVersion 2.0')
+  assert.equal(treeVersion(tree), AST_VERSION, 'The tree root does not carry astVersion 3.0')
 }
 
 export function validateSpellings(data = spellings) {

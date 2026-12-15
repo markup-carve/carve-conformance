@@ -36,7 +36,7 @@ jobs:
           files=$(git diff --name-only --no-renames HEAD^1 HEAD)
           printf '%s\n' "$files"
           has() { grep -qE "$1" <<< "$files" && echo true || echo false; }
-          all=$(has '^(\.nvmrc|\.gitmodules)$')
+          all=$(has '^(\.nvmrc|\.gitmodules|spec)$')
           site=$(has '^(site/|scripts/|tests/|package(-lock)?\.json$|playwright\.config\.mjs$|\.github/workflows/site\.yml$)')
           [ "$all" = true ] && site=true
           proofs=$(has '^(proofs/|\.github/workflows/proofs\.yml$)')
