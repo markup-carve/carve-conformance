@@ -36,10 +36,10 @@ jobs:
           files=$(git diff --name-only --no-renames HEAD^1 HEAD)
           printf '%s\n' "$files"
           has() { grep -qE "$1" <<< "$files" && echo true || echo false; }
-          all=$(has '^(\.nvmrc|\.gitmodules)$')
+          all=$(has '^(\.nvmrc|\.gitmodules|spec)$')
           site=$(has '^(site/|scripts/|tests/|package(-lock)?\.json$|playwright\.config\.mjs$|\.github/workflows/site\.yml$)')
           [ "$all" = true ] && site=true
-          proofs=$(has '^(proofs/|\.github/workflows/proofs\.yml$)')
+          proofs=$(has '^(proofs/|compat/(package-lock\.json|resources/(ast-schema|provenance)-0\.2\.json)$|\.github/workflows/proofs\.yml$)')
           compat=$(has '^(compat/|\.github/workflows/compat\.yml$)')
           [ "$site" = true ] && proofs=true && compat=true
           printf 'proofs=%s\ncompat=%s\nsite=%s\n' "$proofs" "$compat" "$site" | tee -a "$GITHUB_OUTPUT"

@@ -1,6 +1,6 @@
 {
   "description": "Whether each 0.1 rule this lane cites still holds in Carve 0.2. The lane still measures the 0.1 contract; a changed or retired rule is migration work, tracked in its ticket.",
-  "measuredAgainst": "carve next2 e9bb4a7, spec/0.2",
+  "measuredAgainst": "carve 0.2.2 ec06cef0, spec/0.2",
   "tracking": "markup-carve/carve-conformance#22",
   "rules": {
     "CARVE-P11-013": {
@@ -62,7 +62,7 @@
         "C2-A-018"
       ],
       "ticket": "markup-carve/carve-conformance#26",
-      "note": "The root always carries astVersion 2.0; a reader refuses only a higher major.",
+      "note": "The root carries astVersion 3.0. A reader refuses other major versions.",
       "portedIn": "markup-carve/carve-conformance#36"
     },
     "CARVE-P12-069": {

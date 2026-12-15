@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import Ajv2020 from 'ajv/dist/2020.js'
-import { AST_VERSION, context, fromHast, parseHtml, plain, semantics, treeVersion } from './trees-0.2.mjs'
+import { AST_VERSION, context, fromHast, interchangeView, parseHtml, plain, semantics, treeVersion } from './trees-0.2.mjs'
 import { decode, engineMetadata, envelope, interchange, parseTree, renderHtml, writeReport, writeSource } from './engines-0.2.mjs'
 import { readForeign, toolNames } from './tools-0.2.mjs'
 import { exportForeign, toPandoc } from './exporters-0.2.mjs'
@@ -13,10 +13,12 @@ const validate = new Ajv2020({ strict: false }).compile(JSON.parse(readFileSync(
 export const spellings = JSON.parse(readFileSync(new URL('../../tests/external-compat/cases-0.2.json', import.meta.url)))
 const lossy = diagnostics => diagnostics.filter(d => ['degraded', 'dropped'].includes(d.fidelity))
 
-// C2-A-008, C2-A-012 to C2-A-018: a 2.x tree validates, and its root says which version it was written against.
+// C2-A-008, C2-A-012 to C2-A-018: a 3.x tree validates, and its root says which version it was written against.
 export function validateTree(tree) {
   assert.equal(validate(tree), true, JSON.stringify(validate.errors))
-  assert.equal(treeVersion(tree), AST_VERSION, 'The tree root does not carry astVersion 2.0')
+  assert.equal(treeVersion(tree), AST_VERSION, `The tree root does not carry astVersion ${AST_VERSION}`)
+  // C2-A-225 requires a structural walk for duplicate IDs, beyond JSON Schema.
+  decode(tree)
 }
 
 export function validateSpellings(data = spellings) {
@@ -128,19 +130,19 @@ export async function checkInterchangeCase(tool, fixture) {
   const pinned = spellings.cases[fixture.id], format = fixture.formats?.[tool], source = fixture[sourceFormats[tool]]
   const progress = { checks: [], diagnostics: [], evidence: { sourceFormat: format ?? sourceFormats[tool], source, expectedAst: pinned.ast } }
   try {
-    const expected = semantics(pinned.ast)
+    const expected = interchangeView(pinned.ast)
     validateTree(pinned.ast)
     const result = await readForeign(tool, source, format)
     Object.assign(progress, { version: result.version, diagnostics: result.diagnostics })
     progress.evidence.ast = result.ast
     validateTree(result.ast)
     progress.checks.push('ast-schema')
-    assert.deepEqual(semantics(result.ast), expected, `${tool}/${fixture.id}: authored interchange expectation`)
+    assert.deepEqual(interchangeView(result.ast), expected, `${tool}/${fixture.id}: authored interchange expectation`)
     assert.deepEqual(lossy(result.diagnostics), [], `${tool}/${fixture.id}: interchange import lost fields`)
     progress.checks.push('ast-mapping')
     const decoded = interchange(result.ast)
     validateTree(decoded)
-    assert.deepEqual(semantics(decoded), expected, `${tool}/${fixture.id}: JSON interchange`)
+    assert.deepEqual(interchangeView(decoded), expected, `${tool}/${fixture.id}: JSON interchange`)
     progress.checks.push('json-roundtrip')
     const written = writeReport(result.ast)
     progress.evidence.carveConversion = written
@@ -148,7 +150,7 @@ export async function checkInterchangeCase(tool, fixture) {
     progress.checks.push('source-conversion-diagnostics')
     const reparsed = parseTree(written.source)
     validateTree(reparsed)
-    const changes = sourceChanges(expected, semantics(reparsed))
+    const changes = sourceChanges(expected.content, semantics(reparsed))
     progress.evidence.sourceChanges = changes
     assert.deepEqual(changes, pinned.sourceChanges, `${tool}/${fixture.id}: declared source conversion changes`)
     if (changes.length) assert.ok(written.diagnostics.length, `${tool}/${fixture.id}: source changes without a writer diagnostic`)
@@ -159,7 +161,7 @@ export async function checkInterchangeCase(tool, fixture) {
     assert.deepEqual(foreign.view, carveView.view, `${tool}/${fixture.id}: independent HTML structure`)
     assert.deepEqual(lossy([...foreign.diagnostics, ...carveView.diagnostics]), [], `${tool}/${fixture.id}: HTML comparison lost fields`)
     progress.checks.push('html-structure')
-    await foreignRoundtrip(tool, result, expected, progress, fixture)
+    await foreignRoundtrip(tool, result, expected.content, progress, fixture)
     return { tool, case: fixture.id, status: 'passed', kind: 'supported', ...progress }
   } catch (error) { error.compatibilityEvidence = progress; throw error }
 }
@@ -169,18 +171,18 @@ export async function checkCase(tool, fixture) {
   const source = fixture[sourceFormats[tool]], carve = carveSource(fixture)
   const progress = { checks: [], diagnostics: [], evidence: { sourceFormat: sourceFormats[tool], source, carve } }
   try {
-    const expected = semantics(parseTree(carve))
+    const expected = interchangeView(parseTree(carve))
     const result = await readForeign(tool, source)
     Object.assign(progress, { version: result.version, diagnostics: result.diagnostics })
     Object.assign(progress.evidence, { ast: result.ast, foreignHtml: result.html })
     validateTree(result.ast)
     progress.checks.push('ast-schema')
-    assert.deepEqual(semantics(result.ast), expected, `${tool}/${fixture.id}: foreign tree mapping`)
+    assert.deepEqual(interchangeView(result.ast), expected, `${tool}/${fixture.id}: foreign tree mapping`)
     assert.deepEqual(lossy(result.diagnostics), [], `${tool}/${fixture.id}: unreported subset loss`)
     progress.checks.push('ast-mapping')
     const decoded = interchange(result.ast)
     validateTree(decoded)
-    assert.deepEqual(semantics(decoded), expected, `${tool}/${fixture.id}: JSON interchange round trip`)
+    assert.deepEqual(interchangeView(decoded), expected, `${tool}/${fixture.id}: JSON interchange round trip`)
     const wrapped = envelope(result.ast)
     assert.equal(wrapped.astVersion, AST_VERSION, `${tool}/${fixture.id}: envelope version`)
     validateTree(wrapped)
@@ -189,7 +191,7 @@ export async function checkCase(tool, fixture) {
     progress.evidence.canonical = canonical
     const reparsed = parseTree(canonical)
     validateTree(reparsed)
-    assert.deepEqual(semantics(reparsed), expected, `${tool}/${fixture.id}: Carve source round trip`)
+    assert.deepEqual(semantics(reparsed), expected.content, `${tool}/${fixture.id}: Carve source round trip`)
     progress.checks.push('carve-source-roundtrip')
     const authored = authoredAttributes(result.ast)
     const foreign = htmlView(result.html, tool, tool, authored), carveView = htmlView(renderHtml(result.ast), 'carve', 'carve', authored, tool)
@@ -197,7 +199,7 @@ export async function checkCase(tool, fixture) {
     assert.deepEqual(foreign.view, carveView.view, `${tool}/${fixture.id}: independent HTML structure`)
     assert.deepEqual(lossy([...foreign.diagnostics, ...carveView.diagnostics]), [], `${tool}/${fixture.id}: HTML comparison lost structure`)
     progress.checks.push('html-structure')
-    await foreignRoundtrip(tool, result, expected, progress, fixture)
+    await foreignRoundtrip(tool, result, expected.content, progress, fixture)
     return { tool, case: fixture.id, status: 'passed', kind: 'supported', ...progress }
   } catch (error) { error.compatibilityEvidence = progress; throw error }
 }

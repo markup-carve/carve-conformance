@@ -13,7 +13,7 @@ for (const engine of ['php', 'rust']) {
       { call: 'import', from: 'html', source: '<p>A <strong>b</strong></p>' },
       { call: 'exportMarkdown', source: 'A\n' },
     ])
-    assert.equal(tree.ok.astVersion, '2.0')
+    assert.equal(tree.ok.astVersion, '3.0')
     assert.ok(sameHtml(html.ok, '<p>A <strong>b</strong></p>'))
     assert.equal(typeof carriers.ok, 'string')
     assert.equal(formatted.ok, 'A *b*\n')

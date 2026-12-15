@@ -2,8 +2,8 @@
 
 `Ownership02.v` models which block takes a line below a list item under the
 Carve 0.2 block rules
-([spec/0.2/syntax-blocks.md](https://github.com/markup-carve/carve/blob/8d4bd6530fece8d0ba2823f426faf373464f5ec9/spec/0.2/syntax-blocks.md)
-at carve 0.2.0). The models below extend it to nested items, list
+([spec/0.2/syntax-blocks.md](https://github.com/markup-carve/carve/blob/ec06cef0cd945c41b24b1ac0de19d269ab1f5a21/spec/0.2/syntax-blocks.md)
+at carve 0.2.2). The models below extend it to nested items, list
 markers, the other containers and indentation. The 0.1 model in `Ownership.v`
 keeps checking the 0.1 lane.
 
@@ -105,25 +105,24 @@ indent (C2-B-027, C2-B-029) leaves the indent past the opener.
 ## Generated documents
 
 For every model the runner writes documents, reads the answer from the carve-js
-0.2.0 tree and lets Rocq check that the model gives the same one: all short
+0.2.2 tree and lets Rocq check that the model gives the same one: all short
 documents over the model's alphabet, and reproducible random ones of up to eight
 lines. A document that differs is named in the error.
 
 `Containers02.v` also runs on the C2-B clause cases of the spec. Each line keeps
-its marks and column and gets a label as its text. The 73 cases whose lines all
+its marks and column and gets a label as its text. The 74 cases whose lines all
 have a shape in the model are in `spec-cases-0.2.json`; refresh them with
-`node scripts/layout-0.2/spec-cases.mjs <carve checkout> <commit>`.
+`node scripts/layout-0.2/spec-cases.mjs ../spec $(git -C ../spec rev-parse HEAD)`.
 
-One known difference is not in the generated set: carve-js ends a footnote or
-description at a list marker below a quoted list (markup-carve/carve#7636). The
-model follows C2-B-020 there.
+CC-3047 covers the description in markup-carve/carve#7636. Under C2-B-020,
+a list marker without the quote mark cannot interrupt the list inside the quote.
 
 ## Traces
 
 `cases-0.2.mjs` reads the seventeen 0.1 traces of `cases.mjs` under 0.2, each
 with the clauses it rests on. The runner classifies every source line itself,
 generates one Rocq example per trace and compares the owner with carve-js
-0.2.0 (the `carve-next2` dependency). All seventeen agree. Seven read
+0.2.2 (the `carve-next2` dependency). All seventeen agree. Seven read
 differently from 0.1:
 
 | Trace | 0.1 | 0.2 | Clause |

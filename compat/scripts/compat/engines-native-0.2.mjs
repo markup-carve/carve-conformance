@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { interchange, parseTree, renderHtml, writeReport } from './engines-0.2.mjs'
-import { semantics } from './trees-0.2.mjs'
+import { interchangeView } from './trees-0.2.mjs'
 
 export const nativeEngines02 = ['php', 'rust']
 export const engineCalls = ['parse', 'decodeTree', 'write', 'render']
@@ -83,7 +83,7 @@ export function compareResult(request, expected, actual) {
   if (stable(expected) === stable(actual)) return { status: 'agrees' }
   const out = { status: 'differs', javascript: expected.error ?? expected.ok, engine: actual.error ?? actual.ok }
   if (expected.error || actual.error) out.error = true
-  else if (['parse', 'decodeTree'].includes(request.call)) out.sameSemantics = stable(semantics(expected.ok)) === stable(semantics(actual.ok))
+  else if (['parse', 'decodeTree'].includes(request.call)) out.sameSemantics = stable(interchangeView(expected.ok)) === stable(interchangeView(actual.ok))
   else if (request.call === 'write') {
     const sorted = list => list.map(stable).sort().join()
     out.sameSource = expected.ok.source === actual.ok.source
