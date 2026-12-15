@@ -16,7 +16,9 @@ const lossy = diagnostics => diagnostics.filter(d => ['degraded', 'dropped'].inc
 // C2-A-008, C2-A-012 to C2-A-018: a 3.x tree validates, and its root says which version it was written against.
 export function validateTree(tree) {
   assert.equal(validate(tree), true, JSON.stringify(validate.errors))
-  assert.equal(treeVersion(tree), AST_VERSION, 'The tree root does not carry astVersion 3.0')
+  assert.equal(treeVersion(tree), AST_VERSION, `The tree root does not carry astVersion ${AST_VERSION}`)
+  // C2-A-225 requires a structural walk for duplicate IDs, beyond JSON Schema.
+  decode(tree)
 }
 
 export function validateSpellings(data = spellings) {

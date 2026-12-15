@@ -29,6 +29,13 @@ test('AST 3 accepts host node IDs and rejects earlier majors and empty IDs', () 
   assert.throws(() => validateTree({ ...tree, id: '' }))
 })
 
+test('duplicate host IDs fail at the second node in bare and wrapped trees', () => {
+  const tree = document([{ type: 'paragraph', id: 'p', children: [] }, { type: 'paragraph', id: 'p', children: [] }])
+  for (const input of [tree, { astVersion: '3.0', document: tree }]) {
+    assert.throws(() => validateTree(input), /\/children\/1\/id: duplicate node id/)
+  }
+})
+
 test('0.1 fields are refused by the 0.2 schema', () => {
   const paragraph = children => ({ type: 'paragraph', children })
   const img = { type: 'image', src: 'a.png', alt: 'a' }

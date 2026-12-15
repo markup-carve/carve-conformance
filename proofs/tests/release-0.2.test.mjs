@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
+import { layoutCases } from '../scripts/layout-0.2/spec-cases.mjs'
 import { engine, spec } from '../proofs/layout/cases-0.2.mjs'
 
 const root = new URL('../../', import.meta.url)
@@ -14,8 +15,7 @@ test('the 0.2 layout cases and compatibility schema use the pinned specification
   const traces = json('proofs/proofs/layout/spec-cases-0.2.json')
   for (const commit of [spec.commit, schema.revision, traces.revision]) assert.equal(commit, revision)
   assert.equal(read('compat/resources/ast-schema-0.2.json'), read(`spec/${schema.path}`))
-  const inputs = new Map(json(`spec/${traces.path}`).cases.map(c => [c.id, c.input]))
-  for (const { id, input } of traces.cases) assert.equal(input, inputs.get(id), id)
+  assert.deepEqual(traces.cases, layoutCases(json(`spec/${traces.path}`).cases))
 })
 
 test('both 0.2 lanes lock the layout reference engine', () => {
