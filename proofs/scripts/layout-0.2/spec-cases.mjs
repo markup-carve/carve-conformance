@@ -16,8 +16,13 @@ export function layoutCases(cases) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [checkout, commit] = process.argv.slice(2)
-  const path = 'spec/0.2/conformance/clause-cases.json'
-  const { cases } = JSON.parse(execFileSync('git', ['-C', checkout, 'show', `${commit}:${path}`], { maxBuffer: 1 << 28 }))
+  const git = (...args) => execFileSync('git', ['-C', checkout, ...args], { encoding: 'utf8', maxBuffer: 1 << 28 })
+  // One file per lead clause; specifications up to 0.2.3 hold one clause-cases.json.
+  const directory = 'spec/0.2/conformance/clause-cases'
+  const split = git('ls-tree', '--name-only', commit, `${directory}/`).split('\n').filter(name => name.endsWith('.json'))
+  const path = split.length ? directory : `${directory}.json`
+  const cases = (split.length ? split : [path]).flatMap(name => JSON.parse(git('show', `${commit}:${name}`)).cases)
+    .sort((a, b) => Number(a.id.slice(3)) - Number(b.id.slice(3)))
   const kept = layoutCases(cases)
   writeFileSync(new URL('../../proofs/layout/spec-cases-0.2.json', import.meta.url),
     JSON.stringify({ repository: 'https://github.com/markup-carve/carve', revision: commit, path, cases: kept }, null, 2) + '\n')
