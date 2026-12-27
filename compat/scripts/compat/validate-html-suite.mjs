@@ -1,9 +1,14 @@
 import assert from 'node:assert/strict'
+import { isDeepStrictEqual } from 'node:util'
 import { htmlHonesty, htmlHonestyOutcomes, reportClass } from './importer-report.mjs'
+import { applyDeclaration, compareHtml } from './commonmark-spec.mjs'
 import { engineNames } from './engines.mjs'
 import { reportDisagreements, declarationSummaries, declarationFor } from './html-suite.mjs'
 
 export function validateHtmlSuite(measurement, {label,examples,differences,sourceKey}) {
+  const expectedGenerated = sourceKey === 'source'
+  const compare = (expectedHtml, html) => compareHtml(expectedHtml, html, { expectedGenerated })
+  const rendered = html => compareHtml('', html, { expectedGenerated, preserveCarveMarkers:true }).actual
   const byExample = new Map(examples.map(e => [e.example,e]))
   assert.ok(Array.isArray(measurement.selectedEngines), 'Missing selected engines')
   assert.ok(measurement.selectedEngines.every(engine => engineNames.includes(engine)), 'Unknown suite engine')
@@ -46,6 +51,7 @@ export function validateHtmlSuite(measurement, {label,examples,differences,sourc
       if (Object.hasOwn(row, 'error')) assert.equal(typeof row.error, 'string', `Invalid ${label} baseline error`)
       assert.ok(!Object.hasOwn(row, 'honesty') && !Object.hasOwn(row, 'reportClass'), `${label} baseline has no fidelity report`)
       assert.ok(!Object.hasOwn(row, 'declaration'), `${label} baseline has no declaration`)
+      if (row.status !== 'failed') assert.equal(row.status, compare(byExample.get(row.example).html, row.html).status, `${label} ${name} example ${row.example}: status contradicts the stored HTML`)
     }
     for (const [status,key] of statuses) assert.equal(baseline.totals?.[key], rows.filter(r => r.status === status).length, `${label} ${name}: inconsistent ${key} count`)
   }
@@ -59,7 +65,14 @@ export function validateHtmlSuite(measurement, {label,examples,differences,sourc
     assert.equal(row.reportClass, reportClass(row.diagnostics), 'Report class differs from diagnostics')
     assert.ok(['names-loss','unverified-only','clean'].includes(row.reportClass), `Invalid ${label} report class`)
     assert.equal(row.honesty, ['match','mismatch','declared'].includes(row.status) ? htmlHonesty(row.status !== 'mismatch', row.reportClass) : null, `Invalid ${label} honesty outcome`)
-    const id = declarationFor(declaredExamples.get(row.example), row.engine)?.id
+    const difference = declarationFor(declaredExamples.get(row.example), row.engine), id = difference?.id
+    const measured = html => applyDeclaration(compare(row.expectedHtml, html), difference).status
+    if (row.status !== 'failed') assert.equal(row.status, measured(row.carveHtml), `${label} ${row.engine} example ${row.example}: status contradicts the stored HTML`)
+    if (row.nativeComparison && row.nativeComparison.status !== 'failed') {
+      assert.equal(row.nativeComparison.status, measured(row.nativeHtml), `${label} ${row.engine} example ${row.example}: native status contradicts the stored HTML`)
+      const agreement = row.status === 'failed' ? null : isDeepStrictEqual(rendered(row.carveHtml), rendered(row.nativeHtml))
+      assert.equal(row.nativeComparison.referenceAgreement, agreement, `${label} ${row.engine} example ${row.example}: reference agreement contradicts the stored HTML`)
+    }
     if (row.status === 'declared' || (row.status === 'mismatch' && id)) {
       assert.ok(id, `Undeclared ${label} example`)
       assert.deepEqual(row.declaration, row.status === 'declared' ? {id} : {id,insufficient:true}, `Invalid ${label} declaration annotation`)
