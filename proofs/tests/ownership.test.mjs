@@ -130,6 +130,7 @@ test('projection ignores collapsible whitespace at block boundaries only', () =>
   const formatted = '\n<ul>\n<li><a href="/a">a</a>\t<a href="/b">b</a>\n<ul>\n<li>child</li>\n</ul>\n</li>\n</ul>\n<!-- note -->\n<figure>\n<blockquote>\n<p>q</p>\n</blockquote>\n<figcaption>c</figcaption>\n</figure>\n<dl>\n<dt>t</dt>\n<dd>d</dd>\n</dl>\n'
   assert.deepEqual(project(formatted), project(compact))
   assert.deepEqual(project('<ul><li>x<br>\n<a>y</a><ul><li>z</li></ul></li></ul>'), project('<ul><li>x<br><a>y</a><ul><li>z</li></ul></li></ul>'))
+  assert.deepEqual(project('<ul><li>a <!-- note --> <a>b</a><ul></ul></li></ul>'), project('<ul><li>a <a>b</a><ul></ul></li></ul>'))
   assert.deepEqual(project('<article>a</article>\n<article>b</article>'), project('<article>a</article><article>b</article>'))
   assert.notDeepEqual(project('<p>a</p><a>b</a> <a>c</a>'), project('<p>a</p><a>b</a><a>c</a>'))
 })

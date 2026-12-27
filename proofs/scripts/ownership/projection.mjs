@@ -13,12 +13,24 @@ function dropFormatting(children) {
   }
   return kept
 }
+// A dropped comment leaves two texts side by side.
+function joinText(children) {
+  const joined = []
+  for (const child of children) {
+    if (typeof child === 'string' && typeof joined.at(-1) === 'string') joined.push(joined.pop() + child)
+    else joined.push(child)
+  }
+  return joined
+}
+// A change of what counts as equal raises this number in newly generated evidence.
+export const projectionVersion = 2
 export function project(html) {
   function walk(node, preserve = false) {
-    if (node.nodeName === '#text') return preserve ? node.value : node.value.replace(/[\t\n\f\r ]+/g, ' ')
+    if (node.nodeName === '#text') return node.value
     if (node.nodeName === '#comment') return null
     const keep = preserve || node.tagName === 'pre' || node.tagName === 'code'
-    const children = (node.childNodes ?? []).map(child => walk(child, keep)).filter(x => x !== null)
+    const children = joinText((node.childNodes ?? []).map(child => walk(child, keep)).filter(x => x !== null))
+      .map(x => typeof x === 'string' && !keep ? x.replace(/[\t\n\f\r ]+/g, ' ') : x)
     const structural = !node.tagName || children.some(x => typeof x === 'object' && blocks.has(x.tag))
     const content = structural && !keep ? dropFormatting(children) : children
     if (!keep && blocks.has(node.tagName)) {

@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto'
 import { cases } from './cases.mjs'
 import { readers, names } from './readers.mjs'
 import { pins, profile, cache } from './build.mjs'
-import { partition, project } from './projection.mjs'
+import { partition, project, projectionVersion } from './projection.mjs'
 
 const { values } = parseArgs({ options: { output: { type: 'string' }, check: { type: 'string' } } })
 const adapters = await readers()
@@ -33,7 +33,7 @@ const rows = inputs.map(row => {
   return { ...row, outputs, groups: partition(outputs) }
 })
 const digest = createHash('sha256').update(JSON.stringify(inputs)).digest('hex')
-const result = { pins, projectionVersion: 1, suiteSha256: digest, rows }
+const result = { pins, projectionVersion, suiteSha256: digest, rows }
 if (values.check) assert.deepEqual(result, JSON.parse(readFileSync(values.check)), 'Ownership evidence changed')
 if (values.output) writeFileSync(values.output, JSON.stringify(result, null, 2) + '\n')
 for (const family of new Set(rows.map(row => row.family))) {
