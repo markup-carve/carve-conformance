@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { cases02, checkCase, coveredByDeclaration, declaredDifference, runCompat, runLosses, spellings, validateSpellings, validateTree } from '../scripts/compat/check-0.2.mjs'
 import { envelope, parseTree } from '../scripts/compat/engines-0.2.mjs'
-import { document, fromHast, fromMdast, semantics } from '../scripts/compat/trees-0.2.mjs'
+import { document, fromHast, fromMdast, parseHtml, semantics } from '../scripts/compat/trees-0.2.mjs'
 import { readForeign } from '../scripts/compat/tools-0.2.mjs'
 import { exportForeign } from '../scripts/compat/exporters-0.2.mjs'
 
@@ -42,6 +42,17 @@ test('0.1 fields are refused by the 0.2 schema', () => {
   assert.throws(() => validateTree(document([{ ...paragraph([img]), blockImage: true }])))
   assert.throws(() => validateTree(document([paragraph([{ type: 'link', href: '', resolved: true, children: [] }])])))
   validateTree(document([{ ...paragraph([img]), role: 'image' }]))
+})
+
+test('a header that spans a long table body is read without recursion per row', () => {
+  const body = html => fromHast(parseHtml(`<table><tbody>${html}</tbody></table>`)).children[0].children[0]
+  const rows = 20000
+  const long = body(`<tr><th rowspan="${rows}">a</th><td>b</td></tr>` + '<tr><td>c</td></tr>'.repeat(rows - 1))
+  assert.deepEqual([long.children.length, long.rowHeadColumns], [rows, 1])
+  const plain = body('<tr><th scope="row">a</th><td>b</td></tr>'.repeat(130000))
+  assert.deepEqual([plain.children.length, plain.rowHeadColumns], [130000, 1])
+  assert.equal(body('<tr><th rowspan="2" colspan="2">a</th><td>b</td></tr><tr><td>c</td></tr>').rowHeadColumns, 2)
+  assert.equal(body('<tr><th rowspan="2">a</th><td>b</td></tr><tr><td>c</td></tr><tr><td>d</td><td>e</td></tr>').rowHeadColumns, undefined)
 })
 
 test('a block image is the image role of a paragraph', async () => {
