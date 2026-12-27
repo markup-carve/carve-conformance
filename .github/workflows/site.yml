@@ -96,6 +96,28 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
+  # The required check: it always reports, also when a pull request needs no lane.
+  gate:
+    needs: [changes, proofs, compat, assemble]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every lane this change needs has passed
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          PROOFS: ${{ needs.changes.outputs.proofs }}:${{ needs.proofs.result }}
+          COMPAT: ${{ needs.changes.outputs.compat }}:${{ needs.compat.result }}
+          SITE: ${{ needs.changes.outputs.site }}:${{ needs.assemble.result }}
+        run: |
+          echo "changes=$CHANGES proofs=$PROOFS compat=$COMPAT site=$SITE"
+          [ "$CHANGES" = success ] || exit 1
+          for lane in "$PROOFS" "$COMPAT" "$SITE"; do
+            case "$lane" in
+              true:success | false:skipped) ;;
+              *) exit 1 ;;
+            esac
+          done
   deploy:
     needs: assemble
     if: always() && needs.assemble.result == 'success' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
