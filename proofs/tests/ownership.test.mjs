@@ -2,7 +2,6 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { finding } from '../scripts/ownership/findings.mjs'
-import { carveToHtml } from 'carve-comparison'
 import { cases } from '../scripts/ownership/cases.mjs'
 import { project, partition } from '../scripts/ownership/projection.mjs'
 
@@ -119,10 +118,10 @@ test('current ownership findings retain disagreements outside historical familie
 
 test('projection keeps nonbreaking spaces and spaces between inline elements beside a nested block', () => {
   for (const [left, right] of [
-    ['a\\ b\n', 'a b\n'],
-    ['\\ a\n', 'a\n'],
-    ['- [a](/a) [b](/b)\n  - child\n', '- [a](/a)[b](/b)\n  - child\n'],
-  ]) assert.equal(partition({ left: carveToHtml(left), right: carveToHtml(right) }).length, 2, left)
+    ['<p>a&nbsp;b</p>', '<p>a b</p>'],
+    ['<p>&nbsp;a</p>', '<p>a</p>'],
+    ['<ul>\n  <li><a href="/a">a</a> <a href="/b">b</a>\n    <ul>\n      <li>child</li>\n    </ul>\n  </li>\n</ul>', '<ul>\n  <li><a href="/a">a</a><a href="/b">b</a>\n    <ul>\n      <li>child</li>\n    </ul>\n  </li>\n</ul>'],
+  ]) assert.equal(partition({ left, right }).length, 2, left)
 })
 
 test('projection ignores collapsible whitespace at block boundaries only', () => {
