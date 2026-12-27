@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { cases02, checkCase, coveredByDeclaration, declaredDifference, runCompat, runLosses, spellings, validateSpellings, validateTree } from '../scripts/compat/check-0.2.mjs'
+import { cases02, checkCase, checkImportLoss, coveredByDeclaration, declaredDifference, runCompat, runLosses, spellings, validateSpellings, validateTree } from '../scripts/compat/check-0.2.mjs'
 import { envelope, parseTree } from '../scripts/compat/engines-0.2.mjs'
 import { document, fromHast, fromMdast, semantics } from '../scripts/compat/trees-0.2.mjs'
 import { readForeign } from '../scripts/compat/tools-0.2.mjs'
@@ -69,6 +69,23 @@ test('every case passes, is declared or is pending for the JavaScript readers', 
   assert.deepEqual(rows.filter(r => r.status === 'failed').map(r => r.error), [])
   assert.ok(rows.filter(r => r.status === 'passed').length > 100)
   for (const row of rows.filter(r => r.status === 'declared')) assert.ok(declaredDifference(row.tool, cases02().find(c => c.id === row.case)))
+})
+
+test('attributes of the code element in an HTML code block are a reported loss, its language is not', async () => {
+  const expected = { code: 'unsupported-field', fidelity: 'dropped', path: '/children/0/children/0/properties' }
+  for (const attribute of ['id="x"', 'class="language-js foo"', 'data-x="1"']) {
+    const row = await checkImportLoss('hast', { id: 'probe', source: `<pre><code ${attribute}>a\n</code></pre>`, expected, retained: 'a' })
+    assert.equal(row.status, 'passed', attribute)
+  }
+  const kept = await readForeign('hast', '<pre id="q"><code class="language-js">a\n</code></pre>')
+  assert.deepEqual(kept.diagnostics.filter(d => d.fidelity === 'dropped'), [])
+  assert.equal(kept.ast.children[0].syntax, 'js')
+})
+
+test('an HTML code block without a terminal newline reads as the Carve code block', async () => {
+  const cases = [['with-code', '<pre><code>x</code></pre>', '```\nx\n```\n'], ['bare-pre', '<pre>x</pre>', '```\nx\n```\n'], ['empty', '<pre><code></code></pre>', '```\n```\n']].map(([id, html, carve]) => ({ id, tools: ['hast'], html, carve }))
+  const rows = await runCompat({ tools: ['hast'], cases })
+  assert.deepEqual(rows.map(r => [r.case, r.status, r.error]), cases.map(c => [c.id, 'passed', undefined]))
 })
 
 test('a declaration does not cover a failure outside the mapping comparison', () => {

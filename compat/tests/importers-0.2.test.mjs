@@ -17,6 +17,19 @@ test('only passed supported rows of a reader with an importer are imported, with
   assert.deepEqual(importInputs(rows).map(i => [i.tool, i.case, i.from]), [['mdast', 'one', 'gfm'], ['hast', 'one', 'html'], ['djot', 'one', 'djot']])
 })
 
+test('an empty document is imported like any other', () => {
+  const empty = row('hast', 'empty', '', '', { ast: parseTree('') })
+  assert.equal(importInputs([empty]).length, 1)
+  const { javascript } = compareImporters([empty], { engines: ['javascript'] })
+  assert.deepEqual([javascript.imports, javascript.byFormat.html.ok], [1, 1])
+})
+
+test('an import that drops an attribute of the code element reports a loss that happened', () => {
+  const html = '<pre><code id="x">a\n</code></pre>'
+  const { javascript } = compareImporters([row('hast', 'code-id', html, html, { ast: parseTree('```\na\n```\n') })], { engines: ['javascript'] })
+  assert.deepEqual([javascript.byFormat.html.reported, javascript.contradictions], [1, []])
+})
+
 test('a hint names no loss; every other importer entry does', () => {
   assert.equal(reportClass02([]), 'clean')
   assert.equal(reportClass02([{ code: 'import-whitespace-normalized', severity: 'hint' }]), 'clean')

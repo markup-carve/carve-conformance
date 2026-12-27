@@ -298,8 +298,13 @@ export function fromHast(root, ctx = context('hast'), options = {}) {
     else if (tag === 'pre') {
       const code = n.children.find(c => c.tagName === 'code') ?? n
       const lang = code.properties?.className?.find(c => c.startsWith('language-'))?.slice(9) ?? generatedLang
+      if (code !== n) {
+        const { className = [], ...rest } = code.properties ?? {}, codePath = `${path}/children/${n.children.indexOf(code)}`
+        const unread = className.filter(c => c && !c.startsWith('language-'))
+        if (Object.keys(readAttrs({ ...rest, ...(unread.length ? { className: unread } : {}) }, 'code', codePath, generatedLang)).length) ctx.note(`${codePath}/properties`, 'unsupported-field', 'dropped', 'Carve code blocks have no slot for attributes of the code element other than its language.')
+      }
       let content = plain(code)
-      if (options.generated && content && !content.endsWith('\n')) {
+      if (content && !content.endsWith('\n')) {
         ctx.note(path, 'code-terminal-newline', 'normalized', 'Added the terminal newline used by Carve code blocks.')
         content += '\n'
       }
