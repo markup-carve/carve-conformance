@@ -11,7 +11,12 @@ function dropFormatting(children) {
     space = false
     kept.push(child)
   }
-  return kept
+  const block = child => child !== undefined && boundary(child)
+  return kept.map((child, i) => {
+    if (typeof child !== 'string' || child === ' ') return child
+    const start = block(kept[i - 1]) ? child.replace(/^ /, '') : child
+    return block(kept[i + 1]) ? start.replace(/ $/, '') : start
+  })
 }
 // A dropped comment leaves two texts side by side.
 function joinText(children) {
