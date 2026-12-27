@@ -130,7 +130,10 @@ export function toMdast(root, ctx = context('mdast')) {
     if (['paragraph', 'strong', 'emphasis', 'block_quote', 'list_item', 'strike'].includes(n.type)) return { type: ({ block_quote: 'blockquote', list_item: 'listItem', strike: 'delete' })[n.type] ?? n.type, children: children() }
     if (n.type === 'heading') return { type: 'heading', depth: n.level, children: children() }
     if (n.type === 'code') return { type: 'inlineCode', value: n.value }
-    if (n.type === 'code_block') return { type: 'code', value: n.value.replace(/\n$/, ''), ...(n.syntax ? { lang: n.syntax } : {}) }
+    if (n.type === 'code_block') {
+      if (n.value === '\n') ctx.note(`${path}/value`, 'unsupported-field', 'degraded', 'Markdown trees do not tell a fence around one blank line from an empty one.')
+      return { type: 'code', value: n.value.replace(/\n$/, ''), ...(n.syntax ? { lang: n.syntax } : {}) }
+    }
     if (n.type === 'link' || n.type === 'image') return { type: n.type, url: n.href ?? n.src, ...(n.tooltip ? { title: n.tooltip } : {}), ...(n.type === 'link' ? { children: children() } : { alt: n.alt }) }
     if (n.type === 'list') return { type: 'list', ordered: ordered(n), start: n.marker.start ?? 1, spread: !tight(n), children: children().map(item => ({ ...item, spread: !tight(n) })) }
     if (n.type === 'hard_break' || n.type === 'thematic_break') return { type: n.type === 'hard_break' ? 'break' : 'thematicBreak' }
@@ -354,7 +357,7 @@ function exportRichSource(tool, root, ctx) {
   const rst = tool === 'docutils', isDjot = tool === 'djot'
   const headingStyles = new Map()
   const htmlText = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\]/g, '&#93;').replace(/\[/g, '&#91;').replace(/\\/g, '&#92;')
-  const escape = s => rst ? s.replace(/[\p{P}\p{S}\\]/gu, '\\$&') : isDjot ? s.replace(/[\\*_`\[\]]/g, '\\$&') : `pass:[${htmlText(s)}]`
+  const escape = s => rst ? s.replace(/[\p{P}\p{S}\\]/gu, '\\$&') : isDjot ? s.replace(/[!-\/:-@\[-`{-~]/g, '\\$&') : `pass:[${htmlText(s)}]`
   const fence = (value, char, min) => char.repeat(Math.max(min - 1, ...value.split('\n').filter(l => new RegExp(`^${char}+$`).test(l)).map(l => l.length)) + 1)
   const joinBlocks = (nodes, values) => values.map((value, i) => (i ? (nodes[i - 1].type === 'list' && nodes[i].type === 'list' ? (rst ? '\n\n..\n\n' : isDjot ? '\n\n' : '\n\n//\n\n') : '\n\n') : '') + value).join('')
   const map = (n, path, listKinds = []) => {

@@ -33,6 +33,11 @@ test('text after a soft wrap never starts a Markdown block', async () => {
   }
 })
 
+test('a fence around one blank line is reported by the Markdown export', () => {
+  assert.deepEqual(losses(exportForeign('mdast', carveAst('```\n\n```\n')).diagnostics).map(d => d.path), ['/children/0/content'])
+  assert.deepEqual(losses(exportForeign('mdast', carveAst('```\n```\n')).diagnostics), [])
+})
+
 test('text split into several nodes is escaped as one', async () => {
   for (const tool of ['mdast', 'commonmark']) assert.equal(await roundTrip(tool, carveAst('one\n1\\. x\n')), 'one\n1\\. x\n')
 })
@@ -51,6 +56,7 @@ test('unsupported nodes keep the word boundary of a soft wrap in their fallback 
 
 test('the Djot hard-break workaround covers notes and keeps their structure', async () => {
   assert.equal(await roundTrip('djot', carveAst('one[^1]\n\n[^1]: first\\\n  second\n')), 'one[^1]\n\n[^1]: first\\\n      second\n')
+  await roundTrip('djot', carveAst('one[^1]\n\n[^1]: first\\\n  second ^test^ {foo=bar} 1. x\n'))
   await roundTrip('djot', carveAst('one\\\ntwo[^1] and[^b]\n\n[^1]: note *b*\n\n  second\n\n  - a\n  - b\n\n[^b]: other\n'))
   await roundTrip('djot', { type: 'document', srcByteLength: 0, children: [
     { type: 'paragraph', children: [{ type: 'text', value: 'a' }, { type: 'hard_break' }, { type: 'footnote_ref', label: 'n' }] },

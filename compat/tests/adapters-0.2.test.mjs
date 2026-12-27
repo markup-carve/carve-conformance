@@ -32,10 +32,14 @@ test('0.2: nested table cells are read once per level', () => {
 
 test('0.2: unsupported markup on the Carve side is never a match', () => {
   assert.equal(compareHtml02('<p>text</p>', '<p><kbd>text</kbd></p>').status, 'mismatch')
+  const image = lead => `<ul><li>${lead}<img src="a" alt=""><p>next</p></li></ul>`
+  assert.equal(compareHtml02(image(''), image('&nbsp;')).status, 'mismatch')
 })
 
 test('0.2: an empty Markdown fence is an empty code block', async () => {
   assert.equal((await readForeign('mdast', '```\n```\n')).ast.children[0].value, '')
+  const { diagnostics } = exportForeign('mdast', parseTree('```\n\n```\n'))
+  assert.deepEqual(losses(diagnostics).map(d => d.path), ['/children/0/value'])
 })
 
 test('0.2: exports read back as the same tree', async () => {
@@ -43,6 +47,7 @@ test('0.2: exports read back as the same tree', async () => {
     ['hast', '0. zero\n1. one\n'], ['hast', '- > quote\n'], ['hast', 'one\ntwo\n'],
     ['mdast', 'one\n1\\. x\n'], ['commonmark', 'one\n1\\. x\n'],
     ['djot', 'one[^1]\n\n[^1]: first\\\n  second\n'],
+    ['djot', 'one[^1]\n\n[^1]: first\\\n  2 ~ ^test^ $x$ {a=b} 1. \\#\n'],
   ]) {
     const ast = parseTree(source), exported = exportForeign(tool, ast)
     assert.deepEqual(losses(exported.diagnostics), [], `${tool}: ${source}`)

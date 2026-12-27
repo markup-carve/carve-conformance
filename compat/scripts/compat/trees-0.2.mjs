@@ -474,7 +474,7 @@ function isImageFigure(n) {
 
 // C2-A-136: a paragraph whose only content is one image is the block image role.
 export function imageParagraph(node) {
-  const content = node.children.filter(c => c.type !== 'text' || !/^\s*$/.test(c.value))
+  const content = node.children.filter(c => !isBlank(c))
   if (content.length === 1 && content[0].type === 'image' && !node.attrs) return { ...node, role: 'image', children: content }
   return node
 }
