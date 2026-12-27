@@ -113,8 +113,31 @@ export function compareHtml02(expectedHtml, carveHtml, { expectedGenerated = fal
   return { status: expectedContext.diagnostics.some(loss) ? 'not-comparable' : isDeepStrictEqual(expected, actual) ? 'match' : 'mismatch', expected, actual }
 }
 
-// Engines are compared on every element and attribute they write; only renderer indentation is removed.
-export const engineView = html => renderedWhitespace(semantics(fromHast(parseHtml(layout(html)), context('carve'))))
+const verbatimElements = new Set(['pre', 'code', 'textarea', 'script', 'style'])
+const blockElements = new Set(['address', 'article', 'aside', 'blockquote', 'br', 'caption', 'col', 'colgroup', 'dd', 'details', 'div', 'dl', 'dt', 'fieldset', 'figcaption', 'figure', 'footer', 'form', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'header', 'hr', 'legend', 'li', 'main', 'nav', 'ol', 'p', 'pre', 'section', 'summary', 'table', 'tbody', 'td', 'template', 'tfoot', 'th', 'thead', 'tr', 'ul'])
+const isBlock = node => node.type === 'root' || blockElements.has(node.tagName)
+
+// Engines are compared on every element and attribute they write. Only whitespace HTML does not render is removed:
+// collapsed outside code, trimmed where a text meets a block boundary.
+export function engineView(html) {
+  const view = (node, verbatim) => {
+    if (node.type === 'text') return { type: 'text', value: verbatim ? node.value : node.value.replace(/[ \t\n\r\f]+/g, ' ') }
+    verbatim ||= verbatimElements.has(node.tagName)
+    const { type, tagName, properties, value } = node
+    // A template keeps its children in a separate fragment.
+    let children = (node.content ?? node).children?.map(c => view(c, verbatim))
+    if (children && !verbatim) {
+      children.forEach((child, i) => {
+        if (child.type !== 'text') return
+        if (isBlock(children[i - 1] ?? node)) child.value = child.value.replace(/^ /, '')
+        if (isBlock(children[i + 1] ?? node)) child.value = child.value.replace(/ $/, '')
+      })
+      children = children.filter(c => c.type !== 'text' || c.value !== '')
+    }
+    return { type, tagName, properties, value, children }
+  }
+  return view(parseHtml(html), false)
+}
 export const sameHtml = (a, b) => isDeepStrictEqual(engineView(a), engineView(b))
 
 // Differences from a suite's HTML that a 0.2 clause decides, each with the 0.2 render. Any other render of the example
