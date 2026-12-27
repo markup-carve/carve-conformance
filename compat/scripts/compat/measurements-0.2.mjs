@@ -290,7 +290,7 @@ function chainRun(engine, mode, sources, call) {
 function meaningTree(value) {
   if (Array.isArray(value)) return coalesce(value.map(meaningTree))
   if (!value || typeof value !== 'object') return value
-  if (value.type === 'autolink') return { type: 'link', href: value.href, children: [text(value.href.replace(/^mailto:/, ''))] }
+  if (value.type === 'autolink') return { type: 'link', href: value.href, children: [text(value.text ?? value.href.replace(/^mailto:/, ''))], ...(value.attrs ? { attrs: value.attrs } : {}) }
   const out = {}
   for (const [key, field] of Object.entries(value)) if (!['groupLabel', 'spacing'].includes(key)) out[key] = meaningTree(field)
   return out
@@ -310,10 +310,8 @@ export function inventory02(source) {
     else if (n.type === 'thematic_break') add('thematic-break', slice(source, n.pos).trim()[0])
     else if (n.type === 'autolink') add('link-form', 'autolink')
     else if (n.type === 'link') add('link-form', n.refForm ?? (n.key === undefined ? 'inline' : 'shortcut'))
-    else if (n.type === 'table') {
-      const separator = slice(source, n.pos).split(/\r?\n/).find(line => /^\s*\|?(\s*:?-+:?\s*\|)*\s*:?-+:?\s*\|?\s*$/.test(line))
-      add('table-widths', separator ? separator.trim().replace(/^\||\|$/g, '').split('|').map(cell => cell.trim().length).join(',') : 'none')
-    } else if (n.type === 'code_block') {
+    else if (n.type === 'table') add('table-widths', n.columns.some(c => c.width) ? n.columns.map(c => c.width ?? '').join(',') : 'none')
+    else if (n.type === 'code_block') {
       add('code-fence', fence(slice(source, n.pos).trimStart()[0]))
       add('code-label', n.groupLabel ?? 'none')
     }

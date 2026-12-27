@@ -69,16 +69,22 @@ test('source agreement records a semantic difference with every engine output', 
 test('the 0.2 spelling inventory reads the tree and source slices', () => {
   assert.deepEqual(inventory02('* a\n\n1) b\n'), [{ distinction: 'bullet', spelling: '*' }, { distinction: 'ordered-delimiter', spelling: ')' }])
   assert.deepEqual(inventory02('See [x][].\n\n[x]: /u\n').map(e => e.spelling), ['collapsed'])
-  assert.deepEqual(inventory02('| a | b |\n|---|-----|\n| 1 | 2 |\n'), [{ distinction: 'table-widths', spelling: '3,5' }])
+  assert.deepEqual(inventory02('{widths="30,50"}\n| a | b |\n| 1 | 2 |\n'), [{ distinction: 'table-widths', spelling: '0.3,0.5' }])
+  assert.deepEqual(inventory02('{widths="30"}\n| a | b |\n| 1 | 2 |\n').map(e => e.spelling), ['0.3,'])
+  // A row of dashes is a body row in 0.2 and spells no width.
+  assert.deepEqual(inventory02('| a | b |\n|---|-----|\n| 1 | 2 |\n').map(e => e.spelling), ['none'])
   assert.deepEqual(inventory02('```js [Example]\nlet x = 1\n```\n'), [{ distinction: 'code-fence', spelling: 'backtick' }, { distinction: 'code-label', spelling: 'Example' }])
   assert.deepEqual(meaning02('See <https://e.x/>.\n'), meaning02('See [https://e.x/](https://e.x/).\n'))
+  assert.notDeepEqual(meaning02('<https://e.x/>{.f}\n'), meaning02('<https://e.x/>\n'))
+  assert.deepEqual(meaning02('<https://e.x/>{.f}\n'), meaning02('[https://e.x/](https://e.x/){.f}\n'))
+  assert.deepEqual(meaning02('<a@e.x>\n'), meaning02('[a@e.x](mailto:a@e.x)\n'))
 })
 
 test('the roundtrip lists 0.2 readings without the spelling and a chain that differs across engines', () => {
   const call = fakeCalls((engine, request) => engine === 'rust' && request.call === 'format' ? { ok: 'Other.\n' } : undefined)
   const result = runRoundtrip02({ call })
   assert.deepEqual(result.chains.map(c => c.id), ['html', 'html-carriers', 'markdown', 'fmt'].flatMap(mode => ['javascript', 'php', 'rust'].map(engine => `${engine}-${mode}`)))
-  assert.ok(result.summary['javascript-fmt'].notApplicable.includes('code-fence/tilde'))
+  for (const id of ['code-fence/tilde', 'table-widths/3,5', 'table-widths/6,3']) assert.ok(result.summary['javascript-fmt'].notApplicable.includes(id), id)
   assert.equal(result.summary['javascript-fmt'].meaning.kept, result.summary['javascript-fmt'].meaning.measured)
   assert.equal(result.summary['rust-fmt'].meaning.kept, 0)
   const fmt = result.disagreements.filter(d => d.mode === 'fmt')

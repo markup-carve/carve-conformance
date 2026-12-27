@@ -174,8 +174,9 @@ The lane also runs the four measurements of the 0.1 lane below on 0.2
 - **Source roundtrip.** Carve goes through HTML, HTML with roundtrip carriers,
   Markdown (the `markdown` export, read back as `gfm`) and the canonical writer
   (`format`) on each engine. The returned source is read by carve-js. A variant case whose source no
-  longer holds its spelling in 0.2, such as `~~~` fences, is listed as not
-  applicable instead of being measured.
+  longer holds its spelling in 0.2, such as `~~~` fences or column widths
+  written as separator dashes, is listed as not applicable instead of being
+  measured.
 
 Each measurement lists under `disagreements` every input on which the engines
 that answered differ, with each engine's output. HTML is compared there on every element and
