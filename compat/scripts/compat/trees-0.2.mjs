@@ -147,7 +147,7 @@ export function expandSpans(rows) {
 
 export function table({ groups, columns = [], caption }) {
   const built = groups.filter(g => g.rows.length || g.attrs || g.explicit).map(g => ({ type: g.type, children: expandSpans(g.rows), ...(g.rowHeadColumns ? { rowHeadColumns: g.rowHeadColumns } : {}), ...(g.attrs && Object.keys(g.attrs).length ? { attrs: g.attrs } : {}) }))
-  const width = Math.max(columns.length, ...built.flatMap(g => g.children.map(r => r.children.length)))
+  const width = built.flatMap(g => g.children).reduce((max, row) => Math.max(max, row.children.length), columns.length)
   return {
     type: 'table',
     columns: Array.from({ length: width }, (_, i) => ({ type: 'table_column', ...(columns[i] ?? {}) })),
@@ -414,12 +414,17 @@ export function fromHast(root, ctx = context('hast'), options = {}) {
     flush()
     for (const group of groups.filter(g => g.type === 'table_body')) {
       const expanded = expandSpans(group.rows)
-      // A covered cell is a header for this count when the cell it belongs to is one.
-      const origin = (r, c) => { const cell = expanded[r].children[c]; return cell.span === 'rowspan' ? origin(r - 1, c) : cell.span === 'colspan' ? origin(r, c - 1) : cell }
-      const leading = row => { const r = expanded.indexOf(row); let count = 0; for (let c = 0; c < row.children.length; c++) { if (!origin(r, c).header) break; count++ } return count }
-      const bodyRows = expanded.filter(row => !row.children.every(c => c.header))
-      const rowHeadColumns = bodyRows.length ? Math.min(...bodyRows.map(leading)) : 0
-      if (rowHeadColumns) group.rowHeadColumns = rowHeadColumns
+      let above = [], rowHeadColumns = Infinity
+      for (const row of expanded) {
+        // A covered cell is a header for this count when the cell it belongs to is one.
+        const headers = []
+        row.children.forEach((cell, c) => { headers[c] = cell.span === 'rowspan' ? above[c] : cell.span === 'colspan' ? headers[c - 1] : cell.header })
+        above = headers
+        if (row.children.every(c => c.header)) continue
+        const end = headers.indexOf(false)
+        rowHeadColumns = Math.min(rowHeadColumns, end < 0 ? headers.length : end)
+      }
+      if (rowHeadColumns && rowHeadColumns !== Infinity) group.rowHeadColumns = rowHeadColumns
     }
     return table({ groups, columns, caption })
   }
