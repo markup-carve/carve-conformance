@@ -114,29 +114,37 @@ export function compareHtml02(expectedHtml, carveHtml, { expectedGenerated = fal
 }
 
 const verbatimElements = new Set(['pre', 'code', 'textarea', 'script', 'style'])
-const blockElements = new Set(['address', 'article', 'aside', 'blockquote', 'br', 'caption', 'col', 'colgroup', 'dd', 'details', 'div', 'dl', 'dt', 'fieldset', 'figcaption', 'figure', 'footer', 'form', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'header', 'hr', 'legend', 'li', 'main', 'nav', 'ol', 'p', 'pre', 'section', 'summary', 'table', 'tbody', 'td', 'template', 'tfoot', 'th', 'thead', 'tr', 'ul'])
-const isBlock = node => node.type === 'root' || blockElements.has(node.tagName)
+const blockElements = new Set(['address', 'article', 'aside', 'blockquote', 'br', 'caption', 'col', 'colgroup', 'dd', 'details', 'div', 'dl', 'dt', 'fieldset', 'figcaption', 'figure', 'footer', 'form', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'header', 'hr', 'legend', 'li', 'main', 'nav', 'ol', 'p', 'pre', 'section', 'summary', 'table', 'tbody', 'td', 'tfoot', 'th', 'thead', 'tr', 'ul'])
 
 // Engines are compared on every element and attribute they write. Only whitespace HTML does not render is removed:
-// collapsed outside code, trimmed where a text meets a block boundary.
+// outside code a run collapses to one space, across inline elements too, and goes at the edges of a line of text.
 export function engineView(html) {
-  const view = (node, verbatim) => {
-    if (node.type === 'text') return { type: 'text', value: verbatim ? node.value : node.value.replace(/[ \t\n\r\f]+/g, ' ') }
-    verbatim ||= verbatimElements.has(node.tagName)
+  const edge = () => ({ blank: true, last: undefined })
+  const breakLine = line => { if (line.last) line.last.value = line.last.value.slice(0, -1); Object.assign(line, edge()) }
+  const view = (node, line, verbatim) => {
     const { type, tagName, properties, value } = node
-    // A template keeps its children in a separate fragment.
-    let children = (node.content ?? node).children?.map(c => view(c, verbatim))
-    if (children && !verbatim) {
-      children.forEach((child, i) => {
-        if (child.type !== 'text') return
-        if (isBlock(children[i - 1] ?? node)) child.value = child.value.replace(/^ /, '')
-        if (isBlock(children[i + 1] ?? node)) child.value = child.value.replace(/ $/, '')
-      })
-      children = children.filter(c => c.type !== 'text' || c.value !== '')
+    if (type === 'text') {
+      const out = { type, value }
+      if (verbatim) Object.assign(line, { blank: false, last: undefined })
+      else {
+        out.value = value.replace(/[ \t\n\r\f]+/g, ' ')
+        if (line.blank) out.value = out.value.replace(/^ /, '')
+        if (out.value) Object.assign(line, out.value.endsWith(' ') ? { blank: true, last: out } : { blank: false, last: undefined })
+      }
+      return out
     }
+    // A template renders nothing where it stands and keeps its children in a separate fragment.
+    const own = node.content ? edge() : line
+    const block = type === 'root' || blockElements.has(tagName)
+    if (block) breakLine(line)
+    const children = (node.content ?? node).children?.map(c => view(c, own, verbatim || verbatimElements.has(tagName)))
+    if (node.content) breakLine(own)
+    else if (block) breakLine(line)
+    else if (type === 'element' && !children.length) Object.assign(line, { blank: false, last: undefined })
     return { type, tagName, properties, value, children }
   }
-  return view(parseHtml(html), false)
+  const prune = node => { if (node.children) node.children = node.children.map(prune).filter(c => c.type !== 'text' || c.value !== ''); return node }
+  return prune(view(parseHtml(html), edge(), false))
 }
 export const sameHtml = (a, b) => isDeepStrictEqual(engineView(a), engineView(b))
 
