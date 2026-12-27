@@ -5,13 +5,16 @@ import { scalingCases } from './scaling-cases.mjs'
 import { validateTimings } from './validate-timings.mjs'
 const read = file => JSON.parse(readFileSync(new URL('../../reports/' + file, import.meta.url)))
 const data = read('comparison-results.json'), timing = read('comparison-timings.json'), current = comparisonEnvironment()
-assert.deepEqual(data.metadata, { ...current, suiteSha256: digest(comparisonFiles) })
+assert.deepEqual(data.metadata, { ...current, suiteSha256: digest([...comparisonFiles, 'scripts/comparison/code-contents.mjs']) })
 assert.deepEqual(timing.metadata.parsers, current.parsers)
 validateTimings(timing)
 const contractData = read('comparison-contracts.json'), containers = read('container-regressions.json')
 const historical = read('history/pre-prefix-refresh/comparison-results.json')
 const historicalRows = new Map(historical.rows.map(row => [`${row.reader}/${row.family}/${row.id}`, row]))
 const changedObservations = data.rows.filter(row => JSON.stringify(row) !== JSON.stringify(historicalRows.get(`${row.reader}/${row.family}/${row.id}`))).length
+const withoutContents = row => JSON.stringify(row, (key, value) => { if (value?.type !== 'code_block') return value; const { value: contents, ...rest } = value; return rest })
+const contentsOnly = data.rows.every(row => { const old = historicalRows.get(`${row.reader}/${row.family}/${row.id}`); return JSON.stringify(row) === JSON.stringify(old) || (row.reader === 'carve' && old && withoutContents(row) === JSON.stringify(old)) })
+assert.ok(contentsOnly, 'Review the baseline explanation')
 const removedObservations = historical.rows.filter(row => !data.rows.some(now => now.reader === row.reader && now.family === row.family && now.id === row.id)).length
 assert.ok(contractData.rows.every(r => r.expected === r.outcome))
 const readers = ['carve', 'djot', 'commonmark'], families = Object.keys(scalingCases)
@@ -53,6 +56,8 @@ The previous [report](history/pre-prefix-refresh/comparison.md),
 [timings](history/pre-prefix-refresh/comparison-timings.json) are preserved.
 ${data.rows.length - changedObservations} observations are unchanged from that baseline;
 ${changedObservations} are changed or added and ${removedObservations} are removed.
+The baseline omitted Carve code block contents from its projection; the changed
+observations now include them. Their outcomes are unchanged.
 The comparison reader is installed separately as \`carve-comparison\`; the checked
 layout model retains its original engine and specification pins.
 

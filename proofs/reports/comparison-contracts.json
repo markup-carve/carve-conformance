@@ -21,7 +21,7 @@
         "integrity": "sha512-2fRLTyb9r/2835k5cwcAwOj0DEc44FARnMp5veGsJ+mEAZdi52sNopLu07ZyElQUz058H43whzlERDIaaSw4rg=="
       }
     },
-    "suiteSha256": "5bb80a717cb9aaa711f95ef76eefebe1b5a58eeb072abdf938e8f4c4e2a7fee6"
+    "suiteSha256": "46ffec27333ca7cd5d7a245480bd7b1adc5c4434b373a8eda282bbee3de3b0e1"
   },
   "contracts": {
     "eligible-prose-wrap": "Replace one ASCII word separator in the authored eligible prose fixtures with a newline. Excludes code spans, escapes, hard breaks, structural line starts and destination bytes. Compare projected block content.",
@@ -2789,6 +2789,7 @@
       "left": [
         {
           "type": "code_block",
+          "value": "a  b\n\nlast\n",
           "language": ""
         },
         {
@@ -2805,6 +2806,7 @@
       "right": [
         {
           "type": "code_block",
+          "value": "a  b\n\nlast\n",
           "language": ""
         },
         {
@@ -2830,6 +2832,7 @@
       "left": [
         {
           "type": "code_block",
+          "value": "a  b\n\nlast\n",
           "language": ""
         },
         {
@@ -2846,6 +2849,7 @@
       "right": [
         {
           "type": "code_block",
+          "value": "a  b\n\nlast\n",
           "language": ""
         },
         {
@@ -2871,6 +2875,7 @@
       "left": [
         {
           "type": "code_block",
+          "value": "a  b\n\nlast\n",
           "language": ""
         },
         {
@@ -2887,6 +2892,7 @@
       "right": [
         {
           "type": "code_block",
+          "value": "a  b\n\nlast\n",
           "language": ""
         },
         {
@@ -2912,6 +2918,7 @@
       "left": [
         {
           "type": "code_block",
+          "value": "a  b\n\nlast\n",
           "language": ""
         },
         {
@@ -2928,6 +2935,7 @@
       "right": [
         {
           "type": "code_block",
+          "value": "a  b\n\nlast\n",
           "language": ""
         },
         {
@@ -2953,6 +2961,7 @@
       "left": [
         {
           "type": "code_block",
+          "value": "a  b\n\nlast\n",
           "language": ""
         },
         {
@@ -2969,6 +2978,7 @@
       "right": [
         {
           "type": "code_block",
+          "value": "a  b\n\nlast\n",
           "language": ""
         },
         {
@@ -2994,6 +3004,7 @@
       "left": [
         {
           "type": "code_block",
+          "value": "a  b\n\nlast\n",
           "language": ""
         },
         {
@@ -3010,6 +3021,7 @@
       "right": [
         {
           "type": "code_block",
+          "value": "a  b\n\nlast\n",
           "language": ""
         },
         {
@@ -7392,12 +7404,14 @@
       "left": [
         {
           "type": "code_block",
+          "value": "a  b\n\nlast\n",
           "language": ""
         }
       ],
       "right": [
         {
           "type": "code_block",
+          "value": "a  b\n\nlast\n",
           "language": ""
         }
       ]
@@ -7413,12 +7427,14 @@
       "left": [
         {
           "type": "code_block",
+          "value": "a  b\n\nlast\n",
           "language": ""
         }
       ],
       "right": [
         {
           "type": "code_block",
+          "value": "a  b\n\nlast\n",
           "language": ""
         }
       ]
@@ -7434,12 +7450,14 @@
       "left": [
         {
           "type": "code_block",
+          "value": "a  b\n\nlast\n",
           "language": ""
         }
       ],
       "right": [
         {
           "type": "code_block",
+          "value": "a  b\n\nlast\n",
           "language": ""
         }
       ]
@@ -7455,12 +7473,14 @@
       "left": [
         {
           "type": "code_block",
+          "value": "a  b\n\nlast\n",
           "language": ""
         }
       ],
       "right": [
         {
           "type": "code_block",
+          "value": "a  b\n\nlast\n",
           "language": ""
         }
       ]
@@ -7476,12 +7496,14 @@
       "left": [
         {
           "type": "code_block",
+          "value": "a  b\n\nlast\n",
           "language": ""
         }
       ],
       "right": [
         {
           "type": "code_block",
+          "value": "a  b\n\nlast\n",
           "language": ""
         }
       ]
@@ -7497,12 +7519,14 @@
       "left": [
         {
           "type": "code_block",
+          "value": "a  b\n\nlast\n",
           "language": ""
         }
       ],
       "right": [
         {
           "type": "code_block",
+          "value": "a  b\n\nlast\n",
           "language": ""
         }
       ]
@@ -7518,12 +7542,14 @@
       "left": [
         {
           "type": "code_block",
+          "value": "a  b\n\nlast\n",
           "language": ""
         }
       ],
       "right": [
         {
           "type": "code_block",
+          "value": "a  b\n\nlast\n",
           "language": ""
         }
       ]
@@ -7539,12 +7565,14 @@
       "left": [
         {
           "type": "code_block",
+          "value": "a  b\n\nlast\n",
           "language": ""
         }
       ],
       "right": [
         {
           "type": "code_block",
+          "value": "a  b\n\nlast\n",
           "language": ""
         }
       ]
@@ -7560,12 +7588,14 @@
       "left": [
         {
           "type": "code_block",
+          "value": "a  b\n\nlast\n",
           "language": ""
         }
       ],
       "right": [
         {
           "type": "code_block",
+          "value": "a  b\n\nlast\n",
           "language": ""
         }
       ]

@@ -71,6 +71,7 @@ def observation(row, samples, depth):
 for dataset, file in [('javascript', 'comparison-timings'), ('native', 'djot-v-timings'), ('scaling', 'scaling-results'), ('confirmation', 'scaling-confirmation')]:
     data = json.loads((ROOT / 'reports' / f'{file}.json').read_text())
     groups = data['groups']
+    byte_counts = {(g['family'], row['size']): row['bytes'] for g in groups for row in g['rows']}
     metrics = [('wall', 'Milliseconds / operation'), ('cpu', 'CPU milliseconds / operation')]
     if dataset == 'native':
         metrics.append(('allocation', 'Allocated bytes / operation'))
@@ -93,6 +94,10 @@ for dataset, file in [('javascript', 'comparison-timings'), ('native', 'djot-v-t
                             else:
                                 samples = row.get('samplesMs' if metric == 'wall' else 'samplesCpuMs', [])
                             rows.append(observation(row, samples, 'nested' in family))
+                        for size in run.get('skippedSizes', []):
+                            # A byte chart has no place for a size that no run reached.
+                            if 'nested' in family or (family, size) in byte_counts:
+                                rows.append(observation(dict(size=size, bytes=byte_counts.get((family, size)), status='skipped'), [], 'nested' in family))
                         label = group.get('reader', 'djot.v / OCaml')
                         if 'round' in run:
                             label += ' / round ' + str(run['round'] + 1)

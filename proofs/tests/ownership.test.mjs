@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { finding } from '../scripts/ownership/findings.mjs'
+import { carveToHtml } from 'carve-comparison'
 import { cases } from '../scripts/ownership/cases.mjs'
 import { project, partition } from '../scripts/ownership/projection.mjs'
 
@@ -114,4 +115,21 @@ test('current ownership findings retain disagreements outside historical familie
     assert.equal(finding(row,{allowUnknown:true}),`unclassified/${row.family}`)
     assert.throws(()=>finding(row), /Unclassified disagreement/)
   }
+})
+
+test('projection keeps nonbreaking spaces and spaces between inline elements beside a nested block', () => {
+  for (const [left, right] of [
+    ['a\\ b\n', 'a b\n'],
+    ['\\ a\n', 'a\n'],
+    ['- [a](/a) [b](/b)\n  - child\n', '- [a](/a)[b](/b)\n  - child\n'],
+  ]) assert.equal(partition({ left: carveToHtml(left), right: carveToHtml(right) }).length, 2, left)
+})
+
+test('projection ignores collapsible whitespace at block boundaries only', () => {
+  const compact = '<ul><li><a href="/a">a</a> <a href="/b">b</a><ul><li>child</li></ul></li></ul><figure><blockquote><p>q</p></blockquote><figcaption>c</figcaption></figure><dl><dt>t</dt><dd>d</dd></dl>'
+  const formatted = '\n<ul>\n<li><a href="/a">a</a>\t<a href="/b">b</a>\n<ul>\n<li>child</li>\n</ul>\n</li>\n</ul>\n<!-- note -->\n<figure>\n<blockquote>\n<p>q</p>\n</blockquote>\n<figcaption>c</figcaption>\n</figure>\n<dl>\n<dt>t</dt>\n<dd>d</dd>\n</dl>\n'
+  assert.deepEqual(project(formatted), project(compact))
+  assert.deepEqual(project('<ul><li>x<br>\n<a>y</a><ul><li>z</li></ul></li></ul>'), project('<ul><li>x<br><a>y</a><ul><li>z</li></ul></li></ul>'))
+  assert.deepEqual(project('<article>a</article>\n<article>b</article>'), project('<article>a</article><article>b</article>'))
+  assert.notDeepEqual(project('<p>a</p><a>b</a> <a>c</a>'), project('<p>a</p><a>b</a><a>c</a>'))
 })
