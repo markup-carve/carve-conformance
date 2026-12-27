@@ -40,6 +40,8 @@ test('whitespace is no difference between engines only where HTML does not rende
   assert.equal(sameHtml('<p>a<span hidden>x </span> b</p>', '<p>a<span hidden>x </span>b</p>'), false)
   assert.equal(sameHtml('<p>a <span hidden>x</span> b</p>', '<p>a <span hidden>x</span>b</p>'), true)
   assert.equal(sameHtml('a<object> x</object>b', 'a<object>x</object>b'), false)
+  assert.equal(sameHtml('a<object data="i.svg">x </object> b', 'a<object data="i.svg">x </object>b'), false)
+  assert.equal(sameHtml('a<span hidden="false">x </span> b', 'a<span hidden="false">x </span>b'), false)
   assert.equal(sameHtml('<p>a <audio>x </audio> b</p>', '<p>a <audio>x </audio>b</p>'), true)
   assert.equal(sameHtml('<p>a <audio controls>x </audio> b</p>', '<p>a <audio controls>x </audio>b</p>'), false)
   assert.equal(sameHtml('a<div hidden="until-found">x</div> b', 'a<div hidden="until-found">x</div>b'), true)

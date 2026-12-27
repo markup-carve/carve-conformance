@@ -135,7 +135,8 @@ export function engineView(html) {
       return out
     }
     // A template, a hidden element and audio without controls render nothing where they stand; an atomic element is a box of its own.
-    const absent = Boolean(node.content) || properties?.hidden === true || (tagName === 'audio' && !properties.controls), atomic = atomicElements.has(tagName)
+    const absent = Boolean(node.content) || (properties?.hidden !== undefined && !/^until-found$/i.test(properties.hidden)) || (tagName === 'audio' && !properties.controls)
+    const atomic = atomicElements.has(tagName) || (tagName === 'object' && Boolean(properties.data))
     const own = absent || atomic ? edge() : line
     const block = type === 'root' || blockElements.has(tagName)
     if (block) breakLine(own)
