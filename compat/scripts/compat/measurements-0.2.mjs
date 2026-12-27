@@ -115,6 +115,7 @@ export function compareHtml02(expectedHtml, carveHtml, { expectedGenerated = fal
 
 const verbatimElements = new Set(['pre', 'code', 'textarea', 'script', 'style'])
 const blockElements = new Set(['address', 'article', 'aside', 'blockquote', 'br', 'caption', 'col', 'colgroup', 'dd', 'details', 'div', 'dl', 'dt', 'fieldset', 'figcaption', 'figure', 'footer', 'form', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'header', 'hr', 'legend', 'li', 'main', 'nav', 'ol', 'p', 'pre', 'section', 'summary', 'table', 'tbody', 'td', 'tfoot', 'th', 'thead', 'tr', 'ul'])
+const atomicElements = new Set(['audio', 'button', 'meter', 'object', 'progress', 'select', 'textarea', 'video'])
 
 // Engines are compared on every element and attribute they write. Only whitespace HTML does not render is removed:
 // outside code a run collapses to one space, across inline elements too, and goes at the edges of a line of text.
@@ -133,14 +134,14 @@ export function engineView(html) {
       }
       return out
     }
-    // A template renders nothing where it stands and keeps its children in a separate fragment.
-    const own = node.content ? edge() : line
+    // Neither a template nor a hidden element renders anything where it stands; an atomic element is a box of its own.
+    const absent = Boolean(node.content) || properties?.hidden !== undefined, atomic = atomicElements.has(tagName)
+    const own = absent || atomic ? edge() : line
     const block = type === 'root' || blockElements.has(tagName)
-    if (block) breakLine(line)
+    if (block) breakLine(own)
     const children = (node.content ?? node).children?.map(c => view(c, own, verbatim || verbatimElements.has(tagName)))
-    if (node.content) breakLine(own)
-    else if (block) breakLine(line)
-    else if (type === 'element' && !children.length) Object.assign(line, { blank: false, last: undefined })
+    if (block || own !== line) breakLine(own)
+    if (!absent && (atomic || (type === 'element' && !block && !children.length))) Object.assign(line, { blank: false, last: undefined })
     return { type, tagName, properties, value, children }
   }
   const prune = node => { if (node.children) node.children = node.children.map(prune).filter(c => c.type !== 'text' || c.value !== ''); return node }
