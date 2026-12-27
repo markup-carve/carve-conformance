@@ -1,6 +1,25 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { runCommonmarkSpec, validateDeclarations, validateSpec } from '../scripts/compat/commonmark-spec.mjs'
+import { loadDjotDeclarations, runDjotTests, validateDjotTests } from '../scripts/compat/djot-tests.mjs'
 import { reportDisagreements } from '../scripts/compat/html-suite.mjs'
+import { validateHtmlSuite } from '../scripts/compat/validate-html-suite.mjs'
+
+test('report validation recomputes every status from the stored HTML', () => {
+  const { examples } = validateDjotTests()
+  for (const [report, options] of [
+    [runCommonmarkSpec(['javascript']), { label: 'CommonMark', examples: validateSpec(), differences: validateDeclarations(), sourceKey: 'markdown' }],
+    [runDjotTests(['javascript']), { label: 'Djot', examples, differences: loadDjotDeclarations(examples).differences, sourceKey: 'source' }],
+  ]) {
+    validateHtmlSuite(report, options)
+    for (const status of ['match', 'declared']) {
+      const row = report.rows.find(r => r.status === status), { carveHtml } = row
+      row.carveHtml = '<p>wrong</p>'
+      assert.throws(() => validateHtmlSuite(report, options), { message: new RegExp(`^${options.label} javascript example ${row.example}: status contradicts the stored HTML`) })
+      row.carveHtml = carveHtml
+    }
+  }
+})
 
 test('report disagreements read each result a constant number of times', () => {
   let reads = 0
