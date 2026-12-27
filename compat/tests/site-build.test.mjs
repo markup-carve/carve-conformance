@@ -110,6 +110,7 @@ test('the site includes an optional CommonMark report and rejects stale or incon
     totals.honesty[insufficient.honesty]++; totals.mismatchByReport[insufficient.reportClass]++
     for (const counts of [totals,declared.sections.find(s => s.section === insufficient.section).results.javascript]) { counts.declared--; counts.mismatch++ }
     declared.declarations[0].declared.javascript--
+    insufficient.nativeComparison.referenceAgreement = false; declared.nativeRendering.totals.javascript.referenceDisagreements++
     declared.declarations[0].insufficient.javascript = [572]
     writeFileSync(custom, JSON.stringify(declared))
     const includedDeclared = build('--commonmark=optional.json')
@@ -119,6 +120,7 @@ test('the site includes an optional CommonMark report and rejects stale or incon
       r => { r.rows.find(row => row.example === 520).declaration.id = 'unknown' },
       r => { delete r.rows.find(row => row.example === 572).declaration },
       r => { r.declarations[0].insufficient.javascript = [] },
+      r => { r.rows.find(row => row.example === 572).nativeComparison.referenceAgreement = true; r.nativeRendering.totals.javascript.referenceDisagreements-- },
       r => { r.declarations[0].stale.javascript = [1] },
       r => { r.sections.find(s => s.section === image.section).results.javascript.declared++ },
       r => { r.rows[0].status = 'declared'; r.rows[0].declaration = {id} },

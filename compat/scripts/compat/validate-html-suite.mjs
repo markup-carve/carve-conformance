@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict'
+import { isDeepStrictEqual } from 'node:util'
 import { htmlHonesty, htmlHonestyOutcomes, reportClass } from './importer-report.mjs'
 import { applyDeclaration, compareHtml } from './commonmark-spec.mjs'
 import { engineNames } from './engines.mjs'
 import { reportDisagreements, declarationSummaries, declarationFor } from './html-suite.mjs'
 
 export function validateHtmlSuite(measurement, {label,examples,differences,sourceKey}) {
-  const compare = (expectedHtml, html) => compareHtml(expectedHtml, html, { expectedGenerated:sourceKey === 'source' })
+  const expectedGenerated = sourceKey === 'source'
+  const compare = (expectedHtml, html) => compareHtml(expectedHtml, html, { expectedGenerated })
+  const rendered = html => compareHtml('', html, { expectedGenerated, preserveCarveMarkers:true }).actual
   const byExample = new Map(examples.map(e => [e.example,e]))
   assert.ok(Array.isArray(measurement.selectedEngines), 'Missing selected engines')
   assert.ok(measurement.selectedEngines.every(engine => engineNames.includes(engine)), 'Unknown suite engine')
@@ -65,7 +68,10 @@ export function validateHtmlSuite(measurement, {label,examples,differences,sourc
     const difference = declarationFor(declaredExamples.get(row.example), row.engine), id = difference?.id
     const measured = html => applyDeclaration(compare(row.expectedHtml, html), difference).status
     if (row.status !== 'failed') assert.equal(row.status, measured(row.carveHtml), `${label} ${row.engine} example ${row.example}: status contradicts the stored HTML`)
-    if (row.nativeComparison && row.nativeComparison.status !== 'failed') assert.equal(row.nativeComparison.status, measured(row.nativeHtml), `${label} ${row.engine} example ${row.example}: native status contradicts the stored HTML`)
+    if (row.nativeComparison && row.nativeComparison.status !== 'failed') {
+      assert.equal(row.nativeComparison.status, measured(row.nativeHtml), `${label} ${row.engine} example ${row.example}: native status contradicts the stored HTML`)
+      if (row.nativeComparison.referenceAgreement !== null) assert.equal(row.nativeComparison.referenceAgreement, isDeepStrictEqual(rendered(row.carveHtml), rendered(row.nativeHtml)), `${label} ${row.engine} example ${row.example}: reference agreement contradicts the stored HTML`)
+    }
     if (row.status === 'declared' || (row.status === 'mismatch' && id)) {
       assert.ok(id, `Undeclared ${label} example`)
       assert.deepEqual(row.declaration, row.status === 'declared' ? {id} : {id,insufficient:true}, `Invalid ${label} declaration annotation`)
