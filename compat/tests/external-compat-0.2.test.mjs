@@ -85,7 +85,7 @@ test('every case passes, is declared or is pending for the JavaScript readers', 
 
 test('attributes of the code element in an HTML code block are a reported loss, its language is not', async () => {
   const expected = { code: 'unsupported-field', fidelity: 'dropped', path: '/children/0/children/0/properties' }
-  for (const attribute of ['id="x"', 'class="language-js foo"', 'data-x="1"']) {
+  for (const attribute of ['id="x"', 'class="language-js foo"', 'class="language-js language-ts"', 'data-x="1"']) {
     const row = await checkImportLoss('hast', { id: 'probe', source: `<pre><code ${attribute}>a\n</code></pre>`, expected, retained: 'a' })
     assert.equal(row.status, 'passed', attribute)
   }

@@ -352,16 +352,19 @@ export function inventory02(source) {
   return out
 }
 
+// The variant cases with a Carve source, and the spellings that only 0.2 has.
+export const variants02 = [...variantCases.cases.filter(c => typeof c.carve === 'string'), ...spellings.variants]
+
 export function roundtripInputs02() {
   const external = [...corpus.cases.filter(c => typeof carveSource(c) === 'string').map(c => ({ id: `external/${c.id}`, source: carveSource(c) })), ...spellings.added.map(c => ({ id: `external/${c.id}`, source: c.carve }))]
-  return [...external, ...variantCases.cases.filter(c => typeof c.carve === 'string').map(c => ({ id: `variant/${c.id}`, source: c.carve }))]
+  return [...external, ...variants02.map(c => ({ id: `variant/${c.id}`, source: c.carve }))]
 }
 
 const attempt = fn => { try { return { value: fn() } } catch (error) { return { error: error.message.split('\n')[0] } } }
 const spellingOf = (source, distinction) => inventory02(source).filter(e => e.distinction === distinction).map(e => e.spelling)
 
 export function runRoundtrip02({ engines = measuredEngines02, call = measurementCalls } = {}) {
-  const inputs = roundtripInputs02(), variants = variantCases.cases.filter(c => typeof c.carve === 'string')
+  const inputs = roundtripInputs02(), variants = variants02
   // A variant whose source reads differently in 0.2 does not hold its spelling: it is listed, not measured.
   const applicable = variants.map(item => { const before = spellingOf(item.carve, item.distinction); return { item, before, applicable: before.length > 0 && before.every(s => s === item.spelling) } })
   const chains = [], summary = {}, rows = [], returned = {}

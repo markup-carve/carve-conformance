@@ -112,7 +112,9 @@ envelope, the written Carve source and the rendered HTML. Where a 0.1 source
 reads differently in 0.2, `tests/external-compat/cases-0.2.json` holds the 0.2
 spelling. A reader that cannot reach the 0.2 reading is declared there with the
 clause that decides it, and a declaration fails once the difference stops
-reproducing. Cases that only this lane measures are listed there as `added`.
+reproducing. Cases that only this lane measures are listed there as `added`,
+and roundtrip spellings that only 0.2 has, such as `{widths="30,50"}`, as
+`variants`.
 
 Tables map to the 0.2 groups (`table_head`, `table_body`, `table_foot`), one
 `cell_paragraph` per inline cell, a `table_column` per column and a block
