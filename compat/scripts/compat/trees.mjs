@@ -419,6 +419,21 @@ export function fromDjot(root, ctx = context('djot')) {
   return map(root, '')
 }
 
+// Djot joins neighboring lists of one marker style, so every second list of a run takes the other marker.
+export function djotAlternateLists(root) {
+  const alternate = new Set(), isOrdered = list => list.ordered ?? list.marker.kind === 'ordered'
+  const walk = node => {
+    let previous
+    for (const child of node.children ?? node.items ?? []) {
+      if (child.type === 'list' && previous?.type === 'list' && isOrdered(child) === isOrdered(previous) && !alternate.has(previous)) alternate.add(child)
+      if (child.type !== 'footnote') previous = child
+      walk(child)
+    }
+  }
+  walk(root)
+  return alternate
+}
+
 export function fromDocutils(root, ctx = context('docutils')) {
   const map = (n, path, depth = 1) => {
     const children = () => coalesce((n.children ?? []).flatMap((c, i) => map(c, `${path}/children/${i}`, depth)))

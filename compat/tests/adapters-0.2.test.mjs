@@ -7,6 +7,11 @@ import { compareHtml02 } from '../scripts/compat/measurements-0.2.mjs'
 import { readForeign } from '../scripts/compat/tools-0.2.mjs'
 import { context, document, fromHast, parseHtml, semantics } from '../scripts/compat/trees-0.2.mjs'
 
+const neighboringLists = [
+  'one[^1]\n\n[^1]: first\\\n  second\n\n  - a\n\n  * b\n\n  - c\n',
+  'one[^1]\n\n[^1]: first\\\n  second\n\n  1. a\n  2. b\n\n  1) c\n',
+  'one\\\ntwo\n\n- a\n\n* b\n', '- a\n  - b\n\n  * c\n\n* d\n', '1. a\n\n1) b\n', 'a. x\n\ni) y\n', '- a\n\n1. b\n',
+]
 const losses = diagnostics => diagnostics.filter(d => ['dropped', 'degraded'].includes(d.fidelity))
 const read = html => { const ast = fromHast(parseHtml(html)); validateTree(ast); return ast.children[0] }
 const word = value => ({ type: 'text', value }), paragraph = value => ({ type: 'paragraph', children: [word(value)] })
@@ -58,6 +63,14 @@ test('0.2: exports read back as the same tree', async () => {
     const ast = parseTree(source), exported = exportForeign(tool, ast)
     assert.deepEqual(losses(exported.diagnostics), [], `${tool}: ${source}`)
     assert.deepEqual(semantics((await readForeign(tool, exported.source)).ast), semantics(ast), `${tool}: ${source}`)
+  }
+})
+
+test('0.2: neighboring lists stay apart in Djot', async () => {
+  for (const source of neighboringLists) {
+    const ast = parseTree(source), exported = exportForeign('djot', ast)
+    assert.deepEqual(losses(exported.diagnostics), [], source)
+    assert.deepEqual(semantics((await readForeign('djot', exported.source)).ast), semantics(ast), source)
   }
 })
 

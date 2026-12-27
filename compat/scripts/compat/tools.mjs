@@ -15,7 +15,7 @@ import { XMLParser } from 'fast-xml-parser'
 import { parse, toAstJson } from '@markup-carve/carve'
 import { fromDocbook } from './docbook.mjs'
 import { fromPandoc, toPandoc } from './pandoc.mjs'
-import { context, document, coalesce, text, plain, parseHtml, fromHast, fromMdast, fromCommonmark, fromDjot, fromDocutils, fromMd4c } from './trees.mjs'
+import { context, document, coalesce, text, plain, parseHtml, fromHast, fromMdast, fromCommonmark, fromDjot, fromDocutils, fromMd4c, djotAlternateLists } from './trees.mjs'
 
 const md = unified().use(remarkParse).use(remarkGfm)
 const htmlWriter = unified().use(remarkRehype).use(rehypeStringify)
@@ -268,6 +268,7 @@ export function toHast(root, ctx = context('hast')) {
 }
 
 export function toDjot(root, ctx = context('djot')) {
+  const alternate = djotAlternateLists(root)
   const map = (n, path) => {
     exportFields(n, path, ctx, ['value', 'level', 'ordered', 'tight', 'start', 'href', 'src', 'alt', 'content', 'lang', 'attrs', 'olType', 'checked', 'label', 'header', 'rows', 'cells', 'caption', 'align'])
     if(n.type==='list' && !n.ordered && n.olType)ctx.note(`${path}/olType`,'unsupported-field','dropped','Numbering styles cannot be retained on an unordered foreign list.')
@@ -299,7 +300,7 @@ export function toDjot(root, ctx = context('djot')) {
     else if (n.type === 'code') out = { tag: 'verbatim', text: n.value }
     else if (n.type === 'code_block') out = { tag: 'code_block', text: n.content, ...(n.lang ? { lang: n.lang } : {}) }
     else if (n.type === 'link' || n.type === 'image') out = { tag: n.type, destination: n.href ?? n.src, children: n.type === 'image' ? [{ tag: 'str', text: n.alt }] : children() }
-    else if (n.type === 'list') out = { tag: n.items.some(i=>i.checked!==undefined) ? 'task_list' : n.ordered ? 'ordered_list' : 'bullet_list', tight: n.tight, style: n.ordered ? `${n.olType??'1'}.` : '-', ...(n.ordered ? { start: n.start ?? 1 } : {}), children: children() }
+    else if (n.type === 'list') out = { tag: n.items.some(i=>i.checked!==undefined) ? 'task_list' : n.ordered ? 'ordered_list' : 'bullet_list', tight: n.tight, style: n.ordered ? `${n.olType??'1'}${alternate.has(n) ? ')' : '.'}` : alternate.has(n) ? '+' : '-', ...(n.ordered ? { start: n.start ?? 1 } : {}), children: children() }
     else if (['hard_break', 'soft_break', 'thematic_break'].includes(n.type)) out = { tag: n.type }
     else out = { tag: 'str', text: plain(ctx.unsupported(n, path)) }
     if(n.attrs && ['footnote','table_row','table_cell'].includes(n.type))ctx.note(`${path}/attrs`,'unsupported-field','dropped','Djot footnote, row and cell attributes are outside this export subset.')
@@ -311,6 +312,7 @@ export function toDjot(root, ctx = context('djot')) {
 
 function exportRichSource(tool, root, ctx) {
   const rst = tool === 'docutils', isDjot = tool === 'djot'
+  const alternate = isDjot ? djotAlternateLists(root) : new Set()
   const headingStyles = new Map()
   const htmlText = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\]/g, '&#93;').replace(/\[/g, '&#91;').replace(/\\/g, '&#92;')
   const escape = s => rst ? s.replace(/[\p{P}\p{S}\\]/gu, '\\$&') : isDjot ? s.replace(/[!-\/:-@\[-`{-~]/g, '\\$&') : `pass:[${htmlText(s)}]`
@@ -355,7 +357,7 @@ function exportRichSource(tool, root, ctx) {
     if (n.type === 'list') {
       if (n.tight && !isDjot) ctx.note(`${path}/tight`, 'list-layout-unavailable', 'degraded', 'Exported a loose list for this document model.')
       if (rst || isDjot) return n.items.map((item, i) => {
-        const marker = n.ordered ? `${(n.start ?? 1) + i}. ` : '- '
+        const marker = n.ordered ? `${(n.start ?? 1) + i}${alternate.has(n) ? ')' : '.'} ` : alternate.has(n) ? '+ ' : '- '
         const body = map(item, `${path}/${childSlot(n)}/${i}`, [...listKinds, n.ordered])
         return marker + body.replace(/\n/g, '\n' + ' '.repeat(marker.length))
       }).join(n.tight && isDjot ? '\n' : '\n\n')

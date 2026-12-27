@@ -7,6 +7,7 @@ import rehypeStringify from 'rehype-stringify'
 import * as djot from '@djot/djot'
 import { pandocAlignment, shiftTableWidth } from './tables.mjs'
 import { coalesce, context, plain } from './trees-0.2.mjs'
+import { djotAlternateLists } from './trees.mjs'
 
 const native = (command, args, input) => execFileSync(command, args, { input, encoding: 'utf8', timeout: 15000, maxBuffer: 8 * 1024 * 1024 })
 const mdWriter = unified().use(remarkGfm).use(remarkStringify)
@@ -192,6 +193,7 @@ export function toHast(root, ctx = context('hast')) {
 }
 
 export function toDjot(root, ctx = context('djot')) {
+  const alternate = djotAlternateLists(root)
   const map = (n, path) => {
     exportFields(n, path, ctx, ['value', 'level', 'spacing', 'href', 'src', 'alt', 'syntax', 'attrs', 'task', 'key', 'namespace', 'header', 'caption', 'columns', 'align'])
     const children = () => (n.children ?? []).map((c, i) => map(c, `${path}/children/${i}`))
@@ -242,7 +244,7 @@ export function toDjot(root, ctx = context('djot')) {
     else if (n.type === 'code') out = { tag: 'verbatim', text: n.value }
     else if (n.type === 'code_block') out = { tag: 'code_block', text: n.value, ...(n.syntax ? { lang: n.syntax } : {}) }
     else if (n.type === 'link' || n.type === 'image') out = { tag: n.type, destination: n.href ?? n.src, children: n.type === 'image' ? [{ tag: 'str', text: n.alt }] : children() }
-    else if (n.type === 'list') out = { tag: n.children.some(i => i.task) ? 'task_list' : ordered(n) ? 'ordered_list' : 'bullet_list', tight: tight(n), style: ordered(n) ? `${n.marker.style}.` : '-', ...(ordered(n) ? { start: n.marker.start ?? 1 } : {}), children: children() }
+    else if (n.type === 'list') out = { tag: n.children.some(i => i.task) ? 'task_list' : ordered(n) ? 'ordered_list' : 'bullet_list', tight: tight(n), style: ordered(n) ? `${n.marker.style}${alternate.has(n) ? ')' : '.'}` : alternate.has(n) ? '+' : '-', ...(ordered(n) ? { start: n.marker.start ?? 1 } : {}), children: children() }
     else if (n.type === 'hard_break' || n.type === 'thematic_break') out = { tag: n.type }
     else out = { tag: 'str', text: plain(ctx.unsupported(n, path)) }
     if (n.attrs && ['footnote', 'table_row', 'table_cell'].includes(n.type)) ctx.note(`${path}/attrs`, 'unsupported-field', 'dropped', 'Djot footnote, row and cell attributes are outside this export subset.')
@@ -355,6 +357,7 @@ export function toPandoc(root, apiVersion, ctx = context('pandoc')) {
 
 function exportRichSource(tool, root, ctx) {
   const rst = tool === 'docutils', isDjot = tool === 'djot'
+  const alternate = isDjot ? djotAlternateLists(root) : new Set()
   const headingStyles = new Map()
   const htmlText = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\]/g, '&#93;').replace(/\[/g, '&#91;').replace(/\\/g, '&#92;')
   const escape = s => rst ? s.replace(/[\p{P}\p{S}\\]/gu, '\\$&') : isDjot ? s.replace(/[!-\/:-@\[-`{-~]/g, '\\$&') : `pass:[${htmlText(s)}]`
@@ -407,7 +410,7 @@ function exportRichSource(tool, root, ctx) {
       decimalOnly(n, path, ctx)
       const start = n.marker.start ?? 1
       if (rst || isDjot) return n.children.map((item, i) => {
-        const marker = ordered(n) ? `${start + i}. ` : '- '
+        const marker = ordered(n) ? `${start + i}${alternate.has(n) ? ')' : '.'} ` : alternate.has(n) ? '+ ' : '- '
         const body = map(item, `${path}/children/${i}`, [...listKinds, ordered(n)])
         return marker + body.replace(/\n/g, '\n' + ' '.repeat(marker.length))
       }).join(tight(n) && isDjot ? '\n' : '\n\n')

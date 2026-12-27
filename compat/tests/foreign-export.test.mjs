@@ -64,6 +64,14 @@ test('the Djot hard-break workaround covers notes and keeps their structure', as
   ] })
 })
 
+test('neighboring lists stay apart in Djot', async () => {
+  assert.equal(await roundTrip('djot', carveAst('one[^1]\n\n[^1]: first\\\n  second\n\n  - a\n\n  * b\n\n  - c\n')), 'one[^1]\n\n[^1]: first\\\n      second\n      \n      - a\n      \n      + b\n      \n      - c\n')
+  await roundTrip('djot', carveAst('one[^1]\n\n[^1]: first\\\n  second\n\n  1. a\n  2. b\n\n  1) c\n'))
+  assert.equal(await roundTrip('djot', carveAst('- a\n\n* b\n')), '- a\n\n+ b\n')
+  assert.equal(await roundTrip('djot', carveAst('1. a\n\n1) b\n')), '1. a\n\n1) b\n')
+  assert.equal(await roundTrip('djot', carveAst('- a\n\n1. b\n')), '- a\n\n1. b\n')
+})
+
 test('HTML lists export a zero start and keep paragraphs of nested blocks', async () => {
   assert.equal(await roundTrip('hast', carveAst('0. zero\n1. one\n')), '<ol start="0"><li>zero</li><li>one</li></ol>')
   assert.equal(await roundTrip('hast', carveAst('- > quote\n')), '<ul><li><blockquote><p>quote</p></blockquote></li></ul>')

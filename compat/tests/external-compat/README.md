@@ -100,7 +100,9 @@ Add a fixture when extending an adapter's claimed subset.
 The pinned djot.js 0.3.2 writer throws for `hard_break`, although its parser
 accepts that node. The Djot export adapter uses a subset writer for those
 documents, emits `foreign-writer-workaround`, then verifies the result with
-djot.js. Other Djot exports use its native writer.
+djot.js. Other Djot exports use its native writer. Djot joins neighboring lists
+of one marker style, so every second one is written with `+` or `1)`. Two
+neighboring task lists have no such second marker and read back as one list.
 
 ## Run the suite
 
