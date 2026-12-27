@@ -8,6 +8,7 @@ import { measurements02, runMeasurements02 } from './compat/measurements-0.2.mjs
 
 const arg = name => process.argv.find(a => a.startsWith(`--${name}=`))?.slice(name.length + 3)
 const tools = arg('tools')?.split(',') ?? (process.argv.includes('--javascript') ? toolNames.filter(t => !nativeTools.includes(t)) : toolNames)
+for (const tool of tools) if (!toolNames.includes(tool)) throw new Error(`Unknown reader ${tool}`)
 // carve-js is always measured; --engines=javascript leaves out carve-php and carve-rs.
 const engines = (arg('engines')?.split(',') ?? ['javascript', ...nativeEngines02]).filter(e => e !== 'javascript')
 for (const engine of engines) if (!nativeEngines02.includes(engine)) throw new Error(`Unknown engine ${engine}`)

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import test from 'node:test'
 import { cases02, checkCase, checkImportLoss, coveredByDeclaration, declaredDifference, runCompat, runLosses, spellings, validateSpellings, validateTree } from '../scripts/compat/check-0.2.mjs'
 import { envelope, parseTree } from '../scripts/compat/engines-0.2.mjs'
@@ -207,4 +208,13 @@ test('a leaf extension line exports as a paragraph and a snippet use as its text
   const table = exportForeign('hast', parseTree('{$x}: World\n\n| a |\n^ Hello {{ $x }}\n'))
   assert.match(table.source, /<caption>.*Hello World/)
   assert.ok(table.diagnostics.some(d => d.path === '/children/1/caption/children/0/children/1'))
+})
+
+test('a selection that names an unknown reader fails', () => {
+  const run = tools => spawnSync(process.execPath, ['scripts/external-compat-0.2.mjs', '--engines=javascript', `--tools=${tools}`, '--measurements=none'], { encoding: 'utf8' })
+  for (const [tools, name] of [['hasst', 'hasst'], ['hast,mdsat', 'mdsat'], ['', '']]) {
+    const result = run(tools)
+    assert.equal(result.status, 1)
+    assert.ok(result.stderr.includes(`Error: Unknown reader ${name}`), result.stderr)
+  }
 })
