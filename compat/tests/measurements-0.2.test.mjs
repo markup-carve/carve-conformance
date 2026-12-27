@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { spellings } from '../scripts/compat/check-0.2.mjs'
 import { compareHtml02, declarations02, inventory02, measurementCalls, meaning02, positionSummary02, runHtmlSuite02, runRoundtrip02, runSourceAgreement02, sameHtml } from '../scripts/compat/measurements-0.2.mjs'
 import { parseTree } from '../scripts/compat/engines-0.2.mjs'
 
@@ -119,6 +120,14 @@ test('the roundtrip lists 0.2 readings without the spelling and a chain that dif
   const result = runRoundtrip02({ call })
   assert.deepEqual(result.chains.map(c => c.id), ['html', 'html-carriers', 'markdown', 'fmt'].flatMap(mode => ['javascript', 'php', 'rust'].map(engine => `${engine}-${mode}`)))
   for (const id of ['code-fence/tilde', 'table-widths/3,5', 'table-widths/6,3']) assert.ok(result.summary['javascript-fmt'].notApplicable.includes(id), id)
+  for (const { id, distinction, spelling } of spellings.variants) {
+    assert.equal(id, `${distinction}/${spelling}`)
+    for (const [chain, summary] of Object.entries(result.summary)) assert.ok(!summary.notApplicable.includes(id), `${chain}: ${id}`)
+  }
+  // Markdown has no column widths, and every other chain returns them.
+  const widths = mode => result.summary[`javascript-${mode}`].spelling['table-widths']
+  for (const mode of ['fmt', 'html', 'html-carriers']) assert.deepEqual(widths(mode), { measured: 2, kept: 2, spellings: { '0.3,0.5': true, '0.3,': true } }, mode)
+  assert.deepEqual(widths('markdown'), { measured: 2, kept: 0, spellings: { '0.3,0.5': false, '0.3,': false } })
   assert.equal(result.summary['javascript-fmt'].meaning.kept, result.summary['javascript-fmt'].meaning.measured)
   assert.equal(result.summary['rust-fmt'].meaning.kept, 0)
   const fmt = result.disagreements.filter(d => d.mode === 'fmt')
