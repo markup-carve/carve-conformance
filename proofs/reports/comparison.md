@@ -12,8 +12,10 @@ The [preceding comparison](history/pre-engine-performance/comparison.md) and
 The previous [report](history/pre-prefix-refresh/comparison.md),
 [observations](history/pre-prefix-refresh/comparison-results.json) and
 [timings](history/pre-prefix-refresh/comparison-timings.json) are preserved.
-420 observations are unchanged from that baseline;
-0 are changed or added and 0 are removed.
+410 observations are unchanged from that baseline;
+10 are changed or added and 0 are removed.
+The baseline omitted Carve code block contents from its projection; the changed
+observations now include them. Their outcomes are unchanged.
 The comparison reader is installed separately as `carve-comparison`; the checked
 layout model retains its original engine and specification pins.
 

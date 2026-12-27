@@ -4,11 +4,12 @@ import { readFileSync } from 'node:fs'
 import { parse } from 'carve-comparison'
 import { blocks, adapters } from '../scripts/comparison/adapters.mjs'
 import { collectContracts } from '../scripts/comparison/contracts.mjs'
+import { withCodeContents } from '../scripts/comparison/code-contents.mjs'
 import { collectContainerRegressions, checkPositions, payloadProjection } from '../scripts/comparison/container-regressions.mjs'
 
 const read = name => JSON.parse(readFileSync(new URL(`../reports/${name}.json`, import.meta.url)))
 test('scoped contracts match explicit expectations and recorded trees', () => {
-  const rows = collectContracts()
+  const rows = withCodeContents(collectContracts)
   assert.equal(rows.length, 525)
   assert.deepEqual(JSON.parse(JSON.stringify(rows)), read('comparison-contracts').rows)
   assert.ok(rows.every(row => row.outcome === row.expected))

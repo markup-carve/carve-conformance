@@ -3,9 +3,10 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { collectComparison } from '../scripts/comparison/collect.mjs'
 import { adapters, blocks, project, nestingDepth } from '../scripts/comparison/adapters.mjs'
+import { withCodeContents } from '../scripts/comparison/code-contents.mjs'
 import { fragments, wrappers } from './comparison/fixtures.mjs'
 
-const rows = collectComparison()
+const rows = withCodeContents(collectComparison)
 test('comparison covers three readers and matches reviewed observations', () => {
   assert.equal(rows.length, 420)
   assert.equal(new Set(rows.map(r => `${r.reader}/${r.family}/${r.id}`)).size, rows.length)
@@ -39,3 +40,14 @@ for (const reader of Object.keys(adapters)) {
     for (const n of [8, 64, 128, 192]) for (const [marker, kind] of [['> ', 'quote'], ['- ', 'list']]) assert.equal(nestingDepth(reader, marker.repeat(n) + 'end\n', kind), n)
   })
 }
+test('recorded observations retain fenced code contents and reject altered bytes', () => {
+  const code = text => withCodeContents(() => blocks('carve', '- item\n\n  ```js\n  ' + text + '\n  ```\n'))
+  assert.notDeepEqual(code('x'), code('y'))
+  const find = nodes => nodes.flatMap(node => node.type === 'code_block' ? [node] : find(node.children ?? []))
+  const observed = rows.filter(row => row.reader === 'carve').flatMap(row => find([...row.left ?? [], ...row.right ?? []].filter(node => typeof node === 'object')))
+  assert.ok(observed.length > 0 && observed.every(node => typeof node.value === 'string'))
+  const changed = code('x'), parse = adapters.carve.parse
+  assert.throws(() => withCodeContents(() => { throw new Error('collector failed') }), /collector failed/)
+  assert.equal(adapters.carve.parse, parse)
+  assert.equal(find(changed)[0].value, 'x\n')
+})
