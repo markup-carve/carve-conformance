@@ -20,6 +20,7 @@ export function plain(node) {
   if (typeof node === 'string') return node
   if (Array.isArray(node)) return node.map(plain).join('')
   if (!node || typeof node !== 'object') return ''
+  if ((node.type ?? node.tag) === 'soft_break') return ' '
   const own = node.value ?? node.text ?? node.literal ?? node.content ?? node.alt ?? node.properties?.alt
   if (own !== undefined && typeof own !== 'object') return String(own)
   return [node.caption, node.short, node.children ?? node.items ?? node.rows ?? node.cells ?? node.blocks].map(plain).join('')
@@ -171,6 +172,12 @@ function tableAlignment(node) {
   return out
 }
 
+// HTML collapses these five characters only; a non-breaking space is content.
+const isBlank = node => node.type === 'text' && /^[ \t\n\r\f]*$/.test(node.value)
+const joinHardBreaks = nodes => {
+  for (let i = 1; i < nodes.length; i++) if (nodes[i - 1].type === 'hard_break' && nodes[i].type === 'text') nodes[i].value = nodes[i].value.replace(/^\n/, '')
+  return nodes
+}
 export const blockTypes = new Set(['paragraph', 'list', 'heading', 'block_quote', 'code_block', 'table', 'definition_list', 'div', 'thematic_break'])
 
 export function attrs(id, classes, pairs) {
@@ -228,6 +235,31 @@ export function fromHast(root, ctx = context('hast'), options = {}) {
     }
     return attrs(id, classes, pairs)
   }
+  const hasBlocks = parts => parts.flat().some(c => blockTypes.has(c.type))
+  // Unsupported children map to bare text; keep each one a paragraph of its own.
+  const separateFallbacks = (n, parts) => parts.flatMap((part, i) => {
+    const nodes = [part].flat()
+    return n.children[i].type !== 'text' && nodes.length === 1 && nodes[0].type === 'text' ? [paragraph(nodes)] : nodes
+  })
+  const groupBlocks = nodes => {
+    const body = []
+    let pending = []
+    const flush = () => {
+      const parts = joinHardBreaks(coalesce(pending))
+      pending = []
+      if (options.generated) {
+        if (parts[0]?.type === 'text') parts[0].value = parts[0].value.replace(/^[ \t\n\r\f]+/, '')
+        if (parts.at(-1)?.type === 'text') parts.at(-1).value = parts.at(-1).value.replace(/[ \t\n\r\f]+$/, '')
+      }
+      if (parts.some(c => !isBlank(c))) body.push(imageParagraph(paragraph(parts)))
+    }
+    for (const node of nodes) {
+      if (blockTypes.has(node.type)) { flush(); body.push(node) }
+      else pending.push(node)
+    }
+    flush()
+    return body
+  }
   const map = (n, path, block = false, taskContext = false) => {
     if (n.type === 'text') return text(n.value)
     if (n.type === 'root') return document(blocks(n.children, path))
@@ -255,11 +287,11 @@ export function fromHast(root, ctx = context('hast'), options = {}) {
       ctx.note(path, 'task-checkbox', 'normalized', 'Moved checkbox state to its list item.'); return []
     }
     const generatedLang = options.generated && options.renderer === 'pandoc' && tag === 'pre' ? props.className?.[0] : options.generated && tag === 'pre' && props.className?.includes('code') ? props.className.find(c => !['code', 'literal-block'].includes(c)) : undefined
-    const children = () => {
-      const mapped = coalesce(n.children.map((c, i) => map(c, `${path}/children/${i}`, false, taskContext || tag === 'li')))
+    const childParts = () => n.children.map((c, i) => map(c, `${path}/children/${i}`, false, taskContext || tag === 'li'))
+    const children = (parts = childParts()) => {
+      const mapped = coalesce(parts)
       if (noteBodies.has(n) && n.children.at(-1)?.tagName === 'a' && mapped.at(-1)?.type === 'text') mapped.at(-1).value = mapped.at(-1).value.replace(/\s+$/, '')
-      for (let i = 1; i < mapped.length; i++) if (mapped[i - 1].type === 'hard_break' && mapped[i].type === 'text') mapped[i].value = mapped[i].value.replace(/^\n/, '')
-      return mapped
+      return joinHardBreaks(mapped)
     }
     const nodeAttrs = readAttrs(props, tag, path, generatedLang, tag === 'li' && n.children.some(c => c.tagName === 'input' && c.properties?.type === 'checkbox'))
     let result
@@ -274,15 +306,14 @@ export function fromHast(root, ctx = context('hast'), options = {}) {
     else if (tag === 'span') result = { type: 'span', children: children() }
     else if (tag === 'dl') result = { type: 'definition_list', children: blocks(n.children, path) }
     else if (tag === 'dt') result = { type: 'definition_term', children: children() }
-    else if (tag === 'dd') { const hasBlocks = n.children.some(c => ['p', 'ul', 'ol', 'pre', 'blockquote', 'dl'].includes(c.tagName)); result = { type: 'definition_description', children: hasBlocks ? blocks(n.children, path) : [paragraph(children())] } }
+    else if (tag === 'dd') { const parts = childParts(); result = { type: 'definition_description', children: hasBlocks(parts) ? groupBlocks(separateFallbacks(n, parts)) : [paragraph(children(parts))] } }
     else if (tag === 'table') result = hastTable(n, path)
     else if (tag === 'tr') result = tableRow(n.children.filter(c => ['td', 'th'].includes(c.tagName)).map((c, i) => map(c, `${path}/cells/${i}`)))
     else if (tag === 'td' || tag === 'th') {
-      const parts = children(), { residualStyle, width, ...layout } = htmlLayout(props)
-      const content = parts.filter(c => c.type !== 'text' || !/^\s*$/.test(c.value))
-      const hasBlocks = content.some(c => blockTypes.has(c.type))
+      const parts = childParts(), { residualStyle, width, ...layout } = htmlLayout(props)
+      const content = hasBlocks(parts) ? groupBlocks(separateFallbacks(n, parts)) : undefined
       const rowspan = props.rowSpan === undefined ? undefined : Number(props.rowSpan)
-      result = tableCell(tag === 'th', hasBlocks ? (content.length === 1 && content[0].type === 'paragraph' ? { inline: content[0].children } : { blocks: blocks(n.children, path) }) : { inline: trimInline(parts) }, { ...layout, colspan: Number(props.colSpan ?? 1), rowspan: rowspan === 0 ? 0 : rowspan })
+      result = tableCell(tag === 'th', content ? (content.length === 1 && content[0].type === 'paragraph' && !content[0].attrs ? { inline: content[0].children } : { blocks: content }) : { inline: trimInline(children(parts)) }, { ...layout, colspan: Number(props.colSpan ?? 1), rowspan: rowspan === 0 ? 0 : rowspan })
       if (rowspan === 0) result.rowspan = 0
       if (residualStyle) { result.attrs = { keyValues: [['style', residualStyle]] } }
       for (const key of ['align', 'vAlign']) if (props[key] !== undefined && !['left', 'right', 'center', 'top', 'middle', 'bottom'].includes(props[key])) (result.attrs ??= {}, result.attrs.keyValues ??= []).push([key.toLowerCase(), String(props[key])])
@@ -302,6 +333,7 @@ export function fromHast(root, ctx = context('hast'), options = {}) {
         const { className = [], ...rest } = code.properties ?? {}, codePath = `${path}/children/${n.children.indexOf(code)}`
         const unread = className.filter(c => c && !c.startsWith('language-'))
         if (Object.keys(readAttrs({ ...rest, ...(unread.length ? { className: unread } : {}) }, 'code', codePath, generatedLang)).length) ctx.note(`${codePath}/properties`, 'unsupported-field', 'dropped', 'Carve code blocks have no slot for attributes of the code element other than its language.')
+        for (const [i, child] of n.children.entries()) if (child !== code && child.type !== 'comment' && !isBlank(child)) ctx.note(`${path}/children/${i}`, 'unsupported-node', 'dropped', 'Preformatted content beside the nested code element is outside this adapter subset.')
       }
       let content = plain(code)
       if (content && !content.endsWith('\n')) {
@@ -321,21 +353,14 @@ export function fromHast(root, ctx = context('hast'), options = {}) {
       const tight = !n.children.some(li => li.tagName === 'li' && li.children.some(p => p.tagName === 'p'))
       result = list({ ordered: tag === 'ol', style: tag === 'ol' && ['a', 'A', 'i', 'I'].includes(props.type) ? props.type : undefined, start: tag === 'ol' ? Number(props.start ?? 1) : undefined, tight }, items)
     } else if (tag === 'li') {
-      const hasBlocks = n.children.some(c => ['p', 'ul', 'ol', 'pre', 'blockquote'].includes(c.tagName))
-      const inlineChildren = children()
-      if (!hasBlocks) {
+      const parts = childParts(), nested = hasBlocks(parts), inlineChildren = nested ? parts.flat() : children(parts)
+      if (!nested) {
         if (inlineChildren[0]?.type === 'text') inlineChildren[0].value = inlineChildren[0].value.replace(/^\n/, '')
         if (inlineChildren.at(-1)?.type === 'text') inlineChildren.at(-1).value = inlineChildren.at(-1).value.replace(/\n$/, '')
       }
       const findCheckbox = node => node.children?.flatMap(c => c.tagName === 'input' && c.properties?.type === 'checkbox' ? [c] : c.tagName === 'p' ? findCheckbox(c) : []) ?? []
       const checkbox = findCheckbox(n)[0]
-      const body = []
-      if (hasBlocks) {
-        let pending = []
-        const flush = () => { const parts = coalesce(pending); pending = []; if (options.generated) { if (parts[0]?.type === 'text') parts[0].value = parts[0].value.replace(/^\s+/, ''); if (parts.at(-1)?.type === 'text') parts.at(-1).value = parts.at(-1).value.replace(/\s+$/, '') } if (parts.some(c => c.type !== 'text' || !/^[\s]*$/.test(c.value))) body.push(paragraph(parts)) }
-        for (const part of inlineChildren) { if (blockTypes.has(part.type)) { flush(); body.push(part) } else pending.push(part) }
-        flush()
-      } else body.push(paragraph(inlineChildren))
+      const body = nested ? groupBlocks(inlineChildren) : [paragraph(inlineChildren)]
       if (checkbox && body[0]?.children?.[0]?.type === 'text') body[0].children[0].value = body[0].children[0].value.replace(/^\n+/, '').replace(/^ /, '')
       result = listItem(body, checkbox ? !!checkbox.properties.checked : undefined)
     } else if (options.keepDivs && tag === 'div') result = { type: 'div', children: blocks(n.children, path) }
@@ -450,7 +475,7 @@ function isImageFigure(n) {
 
 // C2-A-136: a paragraph whose only content is one image is the block image role.
 export function imageParagraph(node) {
-  const content = node.children.filter(c => c.type !== 'text' || !/^\s*$/.test(c.value))
+  const content = node.children.filter(c => !isBlank(c))
   if (content.length === 1 && content[0].type === 'image' && !node.attrs) return { ...node, role: 'image', children: content }
   return node
 }
@@ -475,7 +500,7 @@ export function fromMdast(root, ctx = context('mdast')) {
     if (n.type === 'inlineCode') return { type: 'code', value: n.value }
     if (n.type === 'code') {
       if (n.meta) ctx.note(`${path}/meta`, 'unsupported-field', 'dropped', 'Code metadata is outside the shared subset.')
-      return codeBlock(n.value + '\n', n.lang)
+      return codeBlock(n.value && n.value + '\n', n.lang)
     }
     if (n.type === 'list') return list({ ordered: n.ordered, start: n.ordered ? n.start : undefined, tight: !n.spread && !n.children.some(c => c.spread) }, children())
     if (['link', 'image', 'linkReference', 'imageReference'].includes(n.type)) {

@@ -107,10 +107,10 @@ const suiteRender = { rawHtml: true }
 
 // The spec's HTML against a Carve render, through the 0.2 HTML reader. Generated Carve hooks are omitted.
 export function compareHtml02(expectedHtml, carveHtml, { expectedGenerated = false } = {}) {
-  const expectedContext = context('commonmark-spec')
+  const expectedContext = context('commonmark-spec'), actualContext = context('carve')
   const expected = compared(semantics(fromHast(parseHtml(layout(expectedHtml)), expectedContext, expectedGenerated ? { generated: true, renderer: 'djot', keepDivs: true } : {})))
-  const actual = compared(semantics(fromHast(parseHtml(layout(carveHtml)), context('carve'), { generated: true, renderer: 'carve', normalizeListDelimiter: true, ...(expectedGenerated ? { keepDivs: true } : {}) })))
-  return { status: expectedContext.diagnostics.some(loss) ? 'not-comparable' : isDeepStrictEqual(expected, actual) ? 'match' : 'mismatch', expected, actual }
+  const actual = compared(semantics(fromHast(parseHtml(layout(carveHtml)), actualContext, { generated: true, renderer: 'carve', normalizeListDelimiter: true, ...(expectedGenerated ? { keepDivs: true } : {}) })))
+  return { status: expectedContext.diagnostics.some(loss) ? 'not-comparable' : !actualContext.diagnostics.some(loss) && isDeepStrictEqual(expected, actual) ? 'match' : 'mismatch', expected, actual }
 }
 
 const verbatimElements = new Set(['pre', 'code', 'textarea', 'script', 'style'])

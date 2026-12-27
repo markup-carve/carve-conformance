@@ -6,7 +6,7 @@ import remarkStringify from 'remark-stringify'
 import rehypeStringify from 'rehype-stringify'
 import * as djot from '@djot/djot'
 import { pandocAlignment, shiftTableWidth } from './tables.mjs'
-import { context, plain } from './trees-0.2.mjs'
+import { coalesce, context, plain } from './trees-0.2.mjs'
 
 const native = (command, args, input) => execFileSync(command, args, { input, encoding: 'utf8', timeout: 15000, maxBuffer: 8 * 1024 * 1024 })
 const mdWriter = unified().use(remarkGfm).use(remarkStringify)
@@ -77,7 +77,7 @@ function exportTree(tool, ast) {
   else if (['mdast', 'commonmark', 'cmark', 'md4c'].includes(tool)) source = mdWriter.stringify(toMdast(ast, ctx))
   else if (tool === 'djot') {
     const tree = toDjot(ast, ctx)
-    const hasBreak = n => n.tag === 'hard_break' || n.children?.some(hasBreak)
+    const hasBreak = n => n.tag === 'hard_break' || n.children?.some(hasBreak) || Object.values(n.footnotes ?? {}).some(hasBreak)
     if (hasBreak(tree)) {
       ctx.note('', 'foreign-writer-workaround', 'normalized', 'djot.js 0.3.2 cannot serialize hard_break; used the subset writer.')
       source = exportRichSource(tool, ast, ctx)
@@ -104,12 +104,15 @@ function exportFields(n, path, ctx, allowed = []) {
 }
 const decimalOnly = (n, path, ctx) => { if (ordered(n) && n.marker.style !== '1') ctx.note(`${path}/marker/style`, 'unsupported-field', 'dropped', 'This export writes decimal ordered lists only.') }
 
+// remark escapes block starts only inside one text node.
+const mergeText = nodes => coalesce(nodes.map(node => node.type === 'text' ? { ...node } : node))
+
 export function toMdast(root, ctx = context('mdast')) {
   const gfm = ctx.tool === 'mdast'
   const map = (n, path) => {
     exportFields(n, path, ctx, ['value', 'level', 'spacing', 'href', 'src', 'alt', 'tooltip', 'syntax', ...(gfm ? ['task', 'key', 'namespace', 'header', 'columns'] : [])])
     if (n.type === 'list') decimalOnly(n, path, ctx)
-    const children = () => (n.children ?? []).map((c, i) => map(c, `${path}/children/${i}`))
+    const children = () => mergeText((n.children ?? []).map((c, i) => map(c, `${path}/children/${i}`)))
     if (n.type === 'strike' && !gfm) return { type: 'text', value: plain(ctx.unsupported(n, path)) }
     if (n.type === 'document') return { type: 'root', children: children() }
     if (n.type === 'text') return { type: 'text', value: n.value }
@@ -127,7 +130,10 @@ export function toMdast(root, ctx = context('mdast')) {
     if (['paragraph', 'strong', 'emphasis', 'block_quote', 'list_item', 'strike'].includes(n.type)) return { type: ({ block_quote: 'blockquote', list_item: 'listItem', strike: 'delete' })[n.type] ?? n.type, children: children() }
     if (n.type === 'heading') return { type: 'heading', depth: n.level, children: children() }
     if (n.type === 'code') return { type: 'inlineCode', value: n.value }
-    if (n.type === 'code_block') return { type: 'code', value: n.value.replace(/\n$/, ''), ...(n.syntax ? { lang: n.syntax } : {}) }
+    if (n.type === 'code_block') {
+      if (n.value === '\n') ctx.note(`${path}/value`, 'unsupported-field', 'degraded', 'Markdown trees do not tell a fence around one blank line from an empty one.')
+      return { type: 'code', value: n.value.replace(/\n$/, ''), ...(n.syntax ? { lang: n.syntax } : {}) }
+    }
     if (n.type === 'link' || n.type === 'image') return { type: n.type, url: n.href ?? n.src, ...(n.tooltip ? { title: n.tooltip } : {}), ...(n.type === 'link' ? { children: children() } : { alt: n.alt }) }
     if (n.type === 'list') return { type: 'list', ordered: ordered(n), start: n.marker.start ?? 1, spread: !tight(n), children: children().map(item => ({ ...item, spread: !tight(n) })) }
     if (n.type === 'hard_break' || n.type === 'thematic_break') return { type: n.type === 'hard_break' ? 'break' : 'thematicBreak' }
@@ -142,10 +148,13 @@ export function toHast(root, ctx = context('hast')) {
   const map = (n, path, inTight = false) => {
     exportFields(n, path, ctx, ['value', 'level', 'spacing', 'href', 'src', 'alt', 'tooltip', 'syntax', 'attrs', 'task', 'header', 'caption', 'columns', 'align', 'valign', 'colspan', 'rowspan', 'span', 'rowHeadColumns', 'key', 'namespace', 'width'])
     if (n.type === 'list') decimalOnly(n, path, ctx)
-    const children = () => (n.children ?? []).flatMap((c, i) => map(c, `${path}/children/${i}`, n.type === 'list' ? tight(n) : inTight))
+    const children = () => (n.children ?? []).flatMap((c, i) => map(c, `${path}/children/${i}`, n.type === 'list' ? tight(n) : n.type === 'list_item' && inTight))
     if (n.type === 'document') return { type: 'root', children: children() }
     if (n.type === 'text') return { type: 'text', value: n.value }
-    if (n.type === 'soft_break') return { type: 'text', value: '\n' }
+    if (n.type === 'soft_break') {
+      if (n.attrs) ctx.note(`${path}/attrs`, 'unsupported-field', 'dropped', 'An HTML line break in text has no attributes.')
+      return { type: 'text', value: '\n' }
+    }
     if (n.type === 'paragraph' && inTight && !n.attrs) return children()
     let out
     const tags = { paragraph: 'p', cell_paragraph: 'p', emphasis: 'em', strong: 'strong', strike: 'del', block_quote: 'blockquote', list_item: 'li', span: 'span', definition_list: 'dl', definition_term: 'dt', definition_description: 'dd', hard_break: 'br', thematic_break: 'hr' }
@@ -170,7 +179,7 @@ export function toHast(root, ctx = context('hast')) {
     else if (n.type === 'code_block') out = element('pre', [element('code', [{ type: 'text', value: n.value }], n.syntax ? { className: [`language-${n.syntax}`] } : {})])
     else if (n.type === 'link') out = element('a', children(), { href: n.href, ...(n.tooltip ? { title: n.tooltip } : {}) })
     else if (n.type === 'image') out = element('img', [], { src: n.src, alt: n.alt, ...(n.tooltip ? { title: n.tooltip } : {}) })
-    else if (n.type === 'list') out = element(ordered(n) ? 'ol' : 'ul', children(), ordered(n) && n.marker.start ? { start: n.marker.start } : {})
+    else if (n.type === 'list') out = element(ordered(n) ? 'ol' : 'ul', children(), ordered(n) && n.marker.start !== undefined ? { start: n.marker.start } : {})
     else return { type: 'text', value: plain(ctx.unsupported(n, path)) }
     if (n.type === 'list_item' && checkedOf(n) !== undefined) out.children.unshift(element('input', [], { type: 'checkbox', checked: checkedOf(n), disabled: true }), { type: 'text', value: ' ' })
     const cellStyle = n.type === 'table_cell' ? out.properties.style : undefined
@@ -348,11 +357,11 @@ function exportRichSource(tool, root, ctx) {
   const rst = tool === 'docutils', isDjot = tool === 'djot'
   const headingStyles = new Map()
   const htmlText = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\]/g, '&#93;').replace(/\[/g, '&#91;').replace(/\\/g, '&#92;')
-  const escape = s => rst ? s.replace(/[\p{P}\p{S}\\]/gu, '\\$&') : isDjot ? s.replace(/[\\*_`\[\]]/g, '\\$&') : `pass:[${htmlText(s)}]`
+  const escape = s => rst ? s.replace(/[\p{P}\p{S}\\]/gu, '\\$&') : isDjot ? s.replace(/[!-\/:-@\[-`{-~]/g, '\\$&') : `pass:[${htmlText(s)}]`
   const fence = (value, char, min) => char.repeat(Math.max(min - 1, ...value.split('\n').filter(l => new RegExp(`^${char}+$`).test(l)).map(l => l.length)) + 1)
   const joinBlocks = (nodes, values) => values.map((value, i) => (i ? (nodes[i - 1].type === 'list' && nodes[i].type === 'list' ? (rst ? '\n\n..\n\n' : isDjot ? '\n\n' : '\n\n//\n\n') : '\n\n') : '') + value).join('')
   const map = (n, path, listKinds = []) => {
-    exportFields(n, path, ctx, ['value', 'level', 'spacing', 'href', 'syntax'])
+    exportFields(n, path, ctx, ['value', 'level', 'spacing', 'href', 'syntax', ...(isDjot ? ['key', 'namespace'] : [])])
     const children = () => (n.children ?? []).map((c, i) => map(c, `${path}/children/${i}`, listKinds))
     if (n.type === 'document') return joinBlocks(n.children, children()) + '\n'
     if (n.type === 'text') return escape(n.value)
@@ -378,6 +387,11 @@ function exportRichSource(tool, root, ctx) {
       return rst ? '\\ ``' + n.value + '``\\ ' : '``' + escape(n.value) + '``'
     }
     if (isDjot && n.type === 'hard_break') return '\\\n'
+    if (isDjot && n.type === 'footnote_ref') return `[^${n.key}]`
+    if (isDjot && n.type === 'footnote') {
+      const marker = `[^${n.key}]: `
+      return marker + joinBlocks(n.children, children()).replace(/\n/g, '\n' + ' '.repeat(marker.length))
+    }
     if (n.type === 'heading') {
       const value = children().join('')
       if (!rst) return (isDjot ? '#' : '=').repeat(n.level) + ' ' + value
