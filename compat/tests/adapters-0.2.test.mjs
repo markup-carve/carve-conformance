@@ -21,6 +21,12 @@ test('0.2: block elements are direct children of list items, definitions and cel
   assert.deepEqual(cell('<p id="a">ok</p>'), [{ ...paragraph('ok'), attrs: { id: 'a' } }])
 })
 
+test('0.2: text beside the code of a preformatted block is reported', () => {
+  const ctx = context('hast')
+  fromHast(parseHtml('<pre>a<code>b</code> <b>c</b></pre>'), ctx)
+  assert.deepEqual(losses(ctx.diagnostics).map(d => d.path), ['/children/0/children/0', '/children/0/children/3'])
+})
+
 test('0.2: nested table cells are read once per level', () => {
   let html = 'x', reads = 0
   for (let i = 0; i < 25; i++) html = `<table><tr><td>${html}<kbd>k</kbd><hr></td></tr></table>`

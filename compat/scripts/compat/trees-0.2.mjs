@@ -333,6 +333,7 @@ export function fromHast(root, ctx = context('hast'), options = {}) {
         const { className = [], ...rest } = code.properties ?? {}, codePath = `${path}/children/${n.children.indexOf(code)}`
         const unread = className.filter(c => c && !c.startsWith('language-'))
         if (Object.keys(readAttrs({ ...rest, ...(unread.length ? { className: unread } : {}) }, 'code', codePath, generatedLang)).length) ctx.note(`${codePath}/properties`, 'unsupported-field', 'dropped', 'Carve code blocks have no slot for attributes of the code element other than its language.')
+        for (const [i, child] of n.children.entries()) if (child !== code && child.type !== 'comment' && !isBlank(child)) ctx.note(`${path}/children/${i}`, 'unsupported-node', 'dropped', 'Preformatted content beside the nested code element is outside this adapter subset.')
       }
       let content = plain(code)
       if (content && !content.endsWith('\n')) {
