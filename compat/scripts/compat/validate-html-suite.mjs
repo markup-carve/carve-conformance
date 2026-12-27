@@ -70,7 +70,8 @@ export function validateHtmlSuite(measurement, {label,examples,differences,sourc
     if (row.status !== 'failed') assert.equal(row.status, measured(row.carveHtml), `${label} ${row.engine} example ${row.example}: status contradicts the stored HTML`)
     if (row.nativeComparison && row.nativeComparison.status !== 'failed') {
       assert.equal(row.nativeComparison.status, measured(row.nativeHtml), `${label} ${row.engine} example ${row.example}: native status contradicts the stored HTML`)
-      if (row.nativeComparison.referenceAgreement !== null) assert.equal(row.nativeComparison.referenceAgreement, isDeepStrictEqual(rendered(row.carveHtml), rendered(row.nativeHtml)), `${label} ${row.engine} example ${row.example}: reference agreement contradicts the stored HTML`)
+      const agreement = row.status === 'failed' ? null : isDeepStrictEqual(rendered(row.carveHtml), rendered(row.nativeHtml))
+      assert.equal(row.nativeComparison.referenceAgreement, agreement, `${label} ${row.engine} example ${row.example}: reference agreement contradicts the stored HTML`)
     }
     if (row.status === 'declared' || (row.status === 'mismatch' && id)) {
       assert.ok(id, `Undeclared ${label} example`)

@@ -120,6 +120,7 @@ test('the site includes an optional CommonMark report and rejects stale or incon
       r => { r.rows.find(row => row.example === 520).declaration.id = 'unknown' },
       r => { delete r.rows.find(row => row.example === 572).declaration },
       r => { r.declarations[0].insufficient.javascript = [] },
+      r => { r.rows.find(row => row.example === 572).nativeComparison.referenceAgreement = null; r.nativeRendering.totals.javascript.referenceDisagreements-- },
       r => { r.rows.find(row => row.example === 572).nativeComparison.referenceAgreement = true; r.nativeRendering.totals.javascript.referenceDisagreements-- },
       r => { r.declarations[0].stale.javascript = [1] },
       r => { r.sections.find(s => s.section === image.section).results.javascript.declared++ },
