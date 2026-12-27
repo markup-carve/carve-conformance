@@ -26,7 +26,7 @@ const lossy = diagnostics => diagnostics.filter(d => ['degraded', 'dropped'].inc
 
 // The supported rows whose reader has an importer: their source and the foreign rendering the import must match.
 export function importInputs(rows) {
-  return rows.filter(r => r.status === 'passed' && r.kind === 'supported' && importFormats02[r.tool] && r.evidence?.foreignHtml && !r.evidence.expectedAst)
+  return rows.filter(r => r.status === 'passed' && r.kind === 'supported' && importFormats02[r.tool] && typeof r.evidence?.foreignHtml === 'string' && !r.evidence.expectedAst)
     .map(r => ({ tool: r.tool, case: r.case, from: importFormats02[r.tool], source: r.evidence.source, foreignHtml: r.evidence.foreignHtml, ast: r.evidence.ast }))
 }
 

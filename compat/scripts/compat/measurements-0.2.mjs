@@ -113,8 +113,41 @@ export function compareHtml02(expectedHtml, carveHtml, { expectedGenerated = fal
   return { status: expectedContext.diagnostics.some(loss) ? 'not-comparable' : isDeepStrictEqual(expected, actual) ? 'match' : 'mismatch', expected, actual }
 }
 
-// Engines are compared on every element and attribute they write; only renderer indentation is removed.
-export const engineView = html => renderedWhitespace(semantics(fromHast(parseHtml(layout(html)), context('carve'))))
+const verbatimElements = new Set(['pre', 'code', 'textarea', 'script', 'style'])
+const blockElements = new Set(['address', 'article', 'aside', 'blockquote', 'br', 'caption', 'col', 'colgroup', 'dd', 'details', 'div', 'dl', 'dt', 'fieldset', 'figcaption', 'figure', 'footer', 'form', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'header', 'hr', 'legend', 'li', 'main', 'nav', 'ol', 'p', 'pre', 'section', 'summary', 'table', 'tbody', 'td', 'tfoot', 'th', 'thead', 'tr', 'ul'])
+const atomicElements = new Set(['audio', 'button', 'meter', 'progress', 'select', 'textarea', 'video'])
+
+// Engines are compared on every element and attribute they write. Only whitespace HTML does not render is removed:
+// outside code a run collapses to one space, across inline elements too, and goes at the edges of a line of text.
+export function engineView(html) {
+  const edge = () => ({ blank: true, last: undefined })
+  const breakLine = line => { if (line.last) line.last.value = line.last.value.slice(0, -1); Object.assign(line, edge()) }
+  const view = (node, line, verbatim) => {
+    const { type, tagName, properties, value } = node
+    if (type === 'text') {
+      const out = { type, value }
+      if (verbatim) Object.assign(line, { blank: false, last: undefined })
+      else {
+        out.value = value.replace(/[ \t\n\r\f]+/g, ' ')
+        if (line.blank) out.value = out.value.replace(/^ /, '')
+        if (out.value) Object.assign(line, out.value.endsWith(' ') ? { blank: true, last: out } : { blank: false, last: undefined })
+      }
+      return out
+    }
+    // A template, a hidden element and audio without controls render nothing where they stand; an atomic element is a box of its own.
+    const absent = Boolean(node.content) || (properties?.hidden !== undefined && !/^until-found$/i.test(properties.hidden)) || (tagName === 'audio' && !properties.controls)
+    const atomic = atomicElements.has(tagName) || (tagName === 'object' && Boolean(properties.data))
+    const own = absent || atomic ? edge() : line
+    const block = type === 'root' || blockElements.has(tagName)
+    if (block) breakLine(own)
+    const children = (node.content ?? node).children?.map(c => view(c, own, verbatim || verbatimElements.has(tagName)))
+    if (block || own !== line) breakLine(own)
+    if (!absent && (atomic || (type === 'element' && !block && !children.length))) Object.assign(line, { blank: false, last: undefined })
+    return { type, tagName, properties, value, children }
+  }
+  const prune = node => { if (node.children) node.children = node.children.map(prune).filter(c => c.type !== 'text' || c.value !== ''); return node }
+  return prune(view(parseHtml(html), edge(), false))
+}
 export const sameHtml = (a, b) => isDeepStrictEqual(engineView(a), engineView(b))
 
 // Differences from a suite's HTML that a 0.2 clause decides, each with the 0.2 render. Any other render of the example

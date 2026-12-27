@@ -17,6 +17,40 @@ test('engines are compared on every attribute they write', () => {
   assert.equal(sameHtml('<ol data-delim=")"><li>x</li></ol>', '<ol><li>x</li></ol>'), false)
 })
 
+test('a difference inside a section, a footnote or an unsupported element is a difference between engines', () => {
+  const html = source => measurementCalls('javascript', [{ call: 'renderSource', source }])[0].ok
+  assert.equal(sameHtml(html('# A\n\n[x](/a)\n'), html('# A\n\n[x](/b)\n')), false)
+  assert.equal(sameHtml(html('# A\n\n![](x)\n'), html('# A\n')), false)
+  assert.equal(sameHtml(html('a[^1]\n\n[^1]: *b*\n'), html('a[^1]\n\n[^1]: b\n')), false)
+  assert.equal(sameHtml('<s>a</s>', '<del>a</del>'), false)
+  assert.equal(sameHtml('<template><p>a</p></template>', '<template><p>b</p></template>'), false)
+})
+
+test('whitespace is no difference between engines only where HTML does not render it', () => {
+  assert.equal(sameHtml('<section id="A">\n  <h1>A</h1>\n  <p>a\n  <em>b</em></p>\n</section>\n', '<section id="A"><h1>A</h1><p>a <em>b</em></p></section>'), true)
+  assert.equal(sameHtml('<ul>\n  <li>a\n    <ul>\n      <li>b</li>\n    </ul>\n  </li>\n</ul>', '<ul><li>a<ul><li>b</li></ul></li></ul>'), true)
+  assert.equal(sameHtml('<p>a<br>\nb</p>', '<p>a<br>b</p>'), true)
+  assert.equal(sameHtml('<p><em>a</em> <em>b</em></p>', '<p><em>a</em><em>b</em></p>'), false)
+  assert.equal(sameHtml('<p><em>\na</em> b<strong> c\n</strong></p>', '<p><em>a</em> b<strong> c</strong></p>'), true)
+  assert.equal(sameHtml('<p>a <em> b</em></p>', '<p>a <em>b</em></p>'), true)
+  assert.equal(sameHtml('<p>a<em> b</em></p>', '<p>a<em>b</em></p>'), false)
+  assert.equal(sameHtml('<p>a <template>x</template>b</p>', '<p>a<template>x</template>b</p>'), false)
+  assert.equal(sameHtml('<p>a<button>x </button> b</p>', '<p>a<button>x </button>b</p>'), false)
+  assert.equal(sameHtml('<p>a <button> x</button></p>', '<p>a <button>x</button></p>'), true)
+  assert.equal(sameHtml('<p>a<span hidden>x </span> b</p>', '<p>a<span hidden>x </span>b</p>'), false)
+  assert.equal(sameHtml('<p>a <span hidden>x</span> b</p>', '<p>a <span hidden>x</span>b</p>'), true)
+  assert.equal(sameHtml('a<object> x</object>b', 'a<object>x</object>b'), false)
+  assert.equal(sameHtml('a<object data="i.svg">x </object> b', 'a<object data="i.svg">x </object>b'), false)
+  assert.equal(sameHtml('a<span hidden="false">x </span> b', 'a<span hidden="false">x </span>b'), false)
+  assert.equal(sameHtml('<p>a <audio>x </audio> b</p>', '<p>a <audio>x </audio>b</p>'), true)
+  assert.equal(sameHtml('<p>a <audio controls>x </audio> b</p>', '<p>a <audio controls>x </audio>b</p>'), false)
+  assert.equal(sameHtml('a<div hidden="until-found">x</div> b', 'a<div hidden="until-found">x</div>b'), true)
+  assert.equal(sameHtml('<p><img src="i"> a</p>', '<p><img src="i">a</p>'), false)
+  assert.equal(sameHtml('<p><code>a</code> </p><p>b</p>', '<p><code>a</code></p><p>b</p>'), true)
+  assert.equal(sameHtml('<pre><code>a\n  b</code></pre>', '<pre><code>a\nb</code></pre>'), false)
+  assert.equal(sameHtml('<p><code>a  b</code></p>', '<p><code>a b</code></p>'), false)
+})
+
 test('an HTML suite imports with carve-js and lists an engine disagreement with the input and all three renders', () => {
   const examples = [{ example: 1, section: 'S', markdown: 'A *b*\n', html: '<p>A <em>b</em></p>\n' }, { example: 2, section: 'S', markdown: 'C\n', html: '<p>C</p>\n' }]
   const call = fakeCalls((engine, request) => engine === 'rust' && request.call === 'renderSource' && request.source.startsWith('C') ? { ok: '<p>D</p>' } : undefined)
